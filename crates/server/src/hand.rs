@@ -33,20 +33,30 @@ const HEADERS: [(header::HeaderName, &str); 2] = [
     ),
 ];
 
+/// browser の中のページからの要求か: `Origin` が付いた、か `Sec-Fetch-Site` が `none` でない値で付いた（t-w33t）。
+/// browser は、ページから出した要求に `same-origin`・`same-site`・`cross-site` を付け、ページはこの header を替えられない。
+/// 人が打った URL だけが `none`。`curl`・roster はどちらも付けないので、今どおり通る（`Sec-Fetch-Mode` は Node の `fetch` も
+/// 付けるので見ない）。知らない値・空・いくつも並んだ時も、`none` だけでなければ断る（閉じる側に倒す）。
+fn from_page(headers: &HeaderMap) -> bool {
+    headers.contains_key(header::ORIGIN)
+        || headers
+            .get_all("sec-fetch-site")
+            .iter()
+            .any(|v| !v.as_bytes().eq_ignore_ascii_case(b"none"))
+}
+
 /// 控えを作って開いた file を送る（作り方は [`Db::backup`]）。守りの層の時間切れは送り始めるまで（控えを作る間）を数えるので、
 /// 作るのに 5 秒を過ぎれば 503 になる（一時の file は残らない）。送る間は数えないので、大きな DB でも切らない。
-/// - GET でも DB をまるごと写す重い仕事なので、browser の中のページからの要求（`Origin` か `Sec-Fetch-Site: cross-site`）は断る
-///   （`<img src=…/api/backup>` を繰り返し読ませて、CPU と volume の書き込みを使わせない。中身はそのページから読めない）。
+/// - GET でも DB をまるごと写す重い仕事なので、browser の中のページからの要求（[`from_page`]）は、作る前に断る（ほかの site の
+///   ページや、127.0.0.1 の別の口のページに `<img src=…/api/backup>` を繰り返し読ませて、CPU と volume の書き込みを使わせない。
+///   中身はそのページから読めない）。
 /// - `HEAD` には、控えを作らずに header だけを返す。
 async fn backup(
     State(db): State<Arc<Db>>,
     head: Option<axum::Extension<Head>>,
     headers: HeaderMap,
 ) -> Response {
-    let cross_site = headers
-        .get("sec-fetch-site")
-        .is_some_and(|v| v.as_bytes().eq_ignore_ascii_case(b"cross-site"));
-    if headers.contains_key(header::ORIGIN) || cross_site {
+    if from_page(&headers) {
         return reply(
             StatusCode::FORBIDDEN,
             "Forbidden",

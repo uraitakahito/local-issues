@@ -21,6 +21,9 @@ local-issues の API は、Smithy の定義（[`model/model/local-issues.smithy`
 
 定義の外の手の道は、控えの `GET /api/backup` だけ（[動かす](run.md) の「控えを取る」）。
 
+- `GET /api/backup` は、`Sec-Fetch-Site` が無いか `none`（人が URL を打った）の時だけ控えを作る。`Origin` の付いた要求と、`Sec-Fetch-Site` が `none` でない値（`same-origin`・`same-site`・`cross-site`・知らない値）の要求は、作る前に 403 `Forbidden` で断る（`cross-site` と `Origin` は 0.1.0 から、ほかは 0.2.1 から。t-w33t）。GET でも DB をまるごと写す重い仕事なので、ほかの site のページや 127.0.0.1 の別の口のページ（artifact-shelf の置いたページ・lightboard など）に `<img src="http://127.0.0.1:8811/api/backup">` を繰り返し読ませて、CPU と volume の書き込みを使わせない（中身はそのページから読めない）。browser はページから出した要求に `Sec-Fetch-Site` を必ず付け、ページはそれを替えられない。`curl`・roster はどちらの header も付けない（今どおり返す）。
+- `HEAD /api/backup` は、控えを作らずに header（`Content-Type`・`Content-Disposition`）だけを返す（上の断る形の `HEAD` は 403）。
+
 ## 形の決まり
 
 - **番号**: `local-<数>`。受ける時は大文字・小文字を問わず、返す時はいつも小文字。

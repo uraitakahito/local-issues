@@ -881,54 +881,92 @@ async fn backup_returns_a_database() {
     assert!(names.iter().all(|n| !n.contains(".backup-")), "{names:?}");
 }
 
-/// 控えの道は、browser の中のページからの要求を断り、HEAD では控えを作らない。
+/// 控えの道は、browser の中のページからの要求（`Origin` か、`none` でない `Sec-Fetch-Site`）を控えを作る前に断り、
+/// HEAD では控えを作らない（t-w33t で、同じ site・同じ口のページと、知らない値・`none` と並んだ値も断るようにした）。
+/// 読む接続をみな握っておき（作ろうとする要求は待って 503 になる。対照）、断る答えと HEAD がそれでも 403・200 で返ることで、
+/// 作ろうとしていないことを見る。
 #[tokio::test]
 async fn backup_refuses_pages_and_head() {
-    let app = App::new().await;
-    for (name, value) in [
-        ("origin", "http://example.com"),
-        ("sec-fetch-site", "cross-site"),
-    ] {
-        let response = app
-            .router
-            .clone()
-            .oneshot(
-                Request::builder()
-                    .uri("/api/backup")
-                    .header("host", "127.0.0.1")
-                    .header(name, value)
-                    .body(Body::empty())
-                    .expect("要求"),
-            )
+    let dir = TempDir::new();
+    let db = Arc::new(
+        Db::open(&dir.0.join("local-issues.db"))
             .await
-            .expect("答える");
-        assert_eq!(response.status(), StatusCode::FORBIDDEN, "{name}");
-    }
-    let response = app
-        .router
-        .clone()
-        .oneshot(
-            Request::builder()
-                .method(Method::HEAD)
-                .uri("/api/backup")
-                .header("host", "127.0.0.1")
-                .body(Body::empty())
-                .expect("要求"),
-        )
-        .await
-        .expect("答える");
-    assert_eq!(response.status(), StatusCode::OK);
-    assert_eq!(
-        response.headers()["content-type"],
-        "application/vnd.sqlite3"
+            .expect("DB を開く"),
     );
-    let bytes = response
-        .into_body()
-        .collect()
-        .await
-        .expect("本文")
-        .to_bytes();
-    assert!(bytes.is_empty());
+    let router = local_issues::app_with(db.clone(), std::time::Duration::from_millis(500));
+    let mut held = Vec::new();
+    for _ in 0..local_issues::db::READS {
+        held.push(db.read().acquire().await.expect("読む接続"));
+    }
+    let send = |method: Method, headers: &[(&str, &str)]| {
+        let mut request = Request::builder()
+            .method(method)
+            .uri("/api/backup")
+            .header("host", "127.0.0.1");
+        for (name, value) in headers {
+            request = request.header(*name, *value);
+        }
+        let router = router.clone();
+        let request = request.body(Body::empty()).expect("要求");
+        async move {
+            let response = router.oneshot(request).await.expect("答える");
+            let status = response.status();
+            let content_type = response.headers().get("content-type").cloned();
+            let bytes = response
+                .into_body()
+                .collect()
+                .await
+                .expect("本文")
+                .to_bytes();
+            (status, content_type, bytes)
+        }
+    };
+    let refused: &[&[(&str, &str)]] = &[
+        &[("origin", "http://example.com")],
+        &[("origin", "null")],
+        &[("sec-fetch-site", "cross-site")],
+        &[("sec-fetch-site", "Cross-Site")],
+        &[("sec-fetch-site", "same-site")],
+        &[("sec-fetch-site", "same-origin")],
+        &[("sec-fetch-site", "something-new")],
+        &[("sec-fetch-site", "")],
+        &[("sec-fetch-site", "none, same-site")],
+        &[("sec-fetch-site", "none"), ("sec-fetch-site", "same-site")],
+    ];
+    for headers in refused {
+        for method in [Method::GET, Method::HEAD] {
+            let (status, _, bytes) = send(method.clone(), headers).await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "{method} {headers:?}");
+            if method == Method::HEAD {
+                assert!(bytes.is_empty(), "{headers:?}");
+            }
+        }
+    }
+    // HEAD（`none` も）は、握ったままでも作らずに header だけを返す。
+    for headers in [&[][..], &[("sec-fetch-site", "none")][..]] {
+        let (status, content_type, bytes) = send(Method::HEAD, headers).await;
+        assert_eq!(status, StatusCode::OK, "{headers:?}");
+        assert_eq!(
+            content_type.expect("content-type"),
+            "application/vnd.sqlite3"
+        );
+        assert!(bytes.is_empty());
+    }
+    let names: Vec<String> = std::fs::read_dir(&dir.0)
+        .expect("folder")
+        .map(|e| e.expect("名").file_name().to_string_lossy().into_owned())
+        .collect();
+    assert!(names.iter().all(|n| !n.contains(".backup-")), "{names:?}");
+    // 対照: 同じ握り方で、作ろうとする要求は待って 503 になる。
+    let (status, _, _) = send(Method::GET, &[]).await;
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+    drop(held);
+    // 人が打った URL（`none`。大文字も）は、今どおり控えを返す。
+    for value in ["none", "None"] {
+        let (status, _, bytes) = send(Method::GET, &[("sec-fetch-site", value)]).await;
+        assert_eq!(status, StatusCode::OK, "{value}");
+        assert!(bytes.starts_with(b"SQLite format 3\0"), "{value}");
+    }
 }
 
 /// container の中の口: socket は 600 で作られ、CLI の道（send_allowed_owners）で書け、断られた時は誤りになる。

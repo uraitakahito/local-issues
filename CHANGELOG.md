@@ -1,5 +1,11 @@
 # 変えたこと
 
+## 0.2.1
+
+- **控えの道の守りを締める**（t-w33t。artifact-shelf 2.2.3・castlist 6.5.2・message-records 5.1.3 と同じ形）: `GET /api/backup` は、`Sec-Fetch-Site` が無いか `none`（人が URL を打った）の時だけ控えを作る。`Origin` の付いた要求と、`Sec-Fetch-Site` が `none` でない値（`same-origin`・`same-site`・`cross-site`・知らない値・空・`none` と並んだ値）の要求は、作る前に 403 で断る（`HEAD` も）。0.2.0 までは `cross-site` だけを断っていたので、127.0.0.1 の別の口のページの `<img src="http://127.0.0.1:8811/api/backup">` は `same-site` で通り、そのたびに DB をまるごと写していた。`curl`・roster はどちらの header も付けないので、今どおり取れる。API の形と DB は替わらない。
+- 試験: 控えの道の試験を、読む接続をみな握ったまま断る形を GET・HEAD の両方で見る形にした（作ろうとする素の GET は 503 になる対照も）。そのため `Db::read` を crate の外から呼べるようにした。
+- docs: [API の決まり](docs/src/api.md) に、控えの道の守りを書いた（今までは書いていなかった）。
+
 ## 0.2.0
 
 - **API を替える**（AI-119 の brief-34・brief-41）: 外へ出す字の当てを、会社の owner の一覧（当てる先）から、出してよい owner の一覧（当てずに通す先）に替えた。`GetCompanyOwners`・`SetCompanyOwners`（`/settings/company-owners`）を外し、読む `GetAllowedOwners`（`GET /settings/allowed-owners`。一覧と最後に変えた時刻・道）を足した。一覧を書くのは host の口でなく、container の中だけの unix socket（`LOCAL_ISSUES_ADMIN_SOCKET`。既定 `/run/local-issues/admin.sock`・600）と、それへ送る CLI `local-issues-server allowed-owners set <名…>` だけ。`CheckOutbound` の答えの `ownersSet` を `allowedSet` に替えた。`CheckOutbound` は、的の repo の owner が一覧に在る時だけ当てず、ほか（一覧に無い owner・`repo` が無い・`gist`・一覧が空）はいつも当てる。
