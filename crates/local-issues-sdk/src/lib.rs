@@ -188,7 +188,7 @@
 //!    let app = LocalIssues::builder(config)
 //!        .check_outbound(check_outbound)
 //!        .create_issue(create_issue)
-//!        .get_company_owners(get_company_owners)
+//!        .get_allowed_owners(get_allowed_owners)
 //!        .get_health(get_health)
 //!        .get_issue(get_issue)
 //!        .link_issue(link_issue)
@@ -196,7 +196,6 @@
 //!        .lower_issue(lower_issue)
 //!        .put_external_ref(put_external_ref)
 //!        .raise_issue(raise_issue)
-//!        .set_company_owners(set_company_owners)
 //!        .unlink_issue(unlink_issue)
 //!        .update_issue(update_issue)
 //!        .build()
@@ -224,7 +223,7 @@
 //!     todo!()
 //! }
 //!
-//! async fn get_company_owners(input: input::GetCompanyOwnersInput) -> Result<output::GetCompanyOwnersOutput, error::GetCompanyOwnersError> {
+//! async fn get_allowed_owners(input: input::GetAllowedOwnersInput) -> Result<output::GetAllowedOwnersOutput, error::GetAllowedOwnersError> {
 //!     todo!()
 //! }
 //!
@@ -253,10 +252,6 @@
 //! }
 //!
 //! async fn raise_issue(input: input::RaiseIssueInput) -> Result<output::RaiseIssueOutput, error::RaiseIssueError> {
-//!     todo!()
-//! }
-//!
-//! async fn set_company_owners(input: input::SetCompanyOwnersInput) -> Result<output::SetCompanyOwnersOutput, error::SetCompanyOwnersError> {
 //!     todo!()
 //! }
 //!

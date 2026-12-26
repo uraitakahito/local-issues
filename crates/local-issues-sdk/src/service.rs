@@ -5,7 +5,7 @@
 pub struct LocalIssuesBuilder<Body, L, HttpPl, ModelPl> {
     check_outbound: Option<::aws_smithy_http_server::routing::Route<Body>>,
     create_issue: Option<::aws_smithy_http_server::routing::Route<Body>>,
-    get_company_owners: Option<::aws_smithy_http_server::routing::Route<Body>>,
+    get_allowed_owners: Option<::aws_smithy_http_server::routing::Route<Body>>,
     get_health: Option<::aws_smithy_http_server::routing::Route<Body>>,
     get_issue: Option<::aws_smithy_http_server::routing::Route<Body>>,
     link_issue: Option<::aws_smithy_http_server::routing::Route<Body>>,
@@ -13,7 +13,6 @@ pub struct LocalIssuesBuilder<Body, L, HttpPl, ModelPl> {
     lower_issue: Option<::aws_smithy_http_server::routing::Route<Body>>,
     put_external_ref: Option<::aws_smithy_http_server::routing::Route<Body>>,
     raise_issue: Option<::aws_smithy_http_server::routing::Route<Body>>,
-    set_company_owners: Option<::aws_smithy_http_server::routing::Route<Body>>,
     unlink_issue: Option<::aws_smithy_http_server::routing::Route<Body>>,
     update_issue: Option<::aws_smithy_http_server::routing::Route<Body>>,
     layer: L,
@@ -370,7 +369,7 @@ impl<Body, L, HttpPl, ModelPl> LocalIssuesBuilder<Body, L, HttpPl, ModelPl> {
         self
     }
 
-    /// Sets the [`GetCompanyOwners`](crate::operation_shape::GetCompanyOwners) operation.
+    /// Sets the [`GetAllowedOwners`](crate::operation_shape::GetAllowedOwners) operation.
     ///
     /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
     /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
@@ -382,41 +381,41 @@ impl<Body, L, HttpPl, ModelPl> LocalIssuesBuilder<Body, L, HttpPl, ModelPl> {
     ///
     /// use local_issues_sdk::{input, output, error};
     ///
-    /// async fn handler(input: input::GetCompanyOwnersInput) -> Result<output::GetCompanyOwnersOutput, error::GetCompanyOwnersError> {
+    /// async fn handler(input: input::GetAllowedOwnersInput) -> Result<output::GetAllowedOwnersOutput, error::GetAllowedOwnersError> {
     ///     todo!()
     /// }
     ///
     /// let config = LocalIssuesConfig::builder().build();
     /// let app = LocalIssues::builder(config)
-    ///     .get_company_owners(handler)
+    ///     .get_allowed_owners(handler)
     ///     /* Set other handlers */
     ///     .build()
     ///     .unwrap();
     /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
     /// ```
     ///
-                    pub fn get_company_owners<HandlerType, HandlerExtractors, UpgradeExtractors>(self, handler: HandlerType) -> Self
+                    pub fn get_allowed_owners<HandlerType, HandlerExtractors, UpgradeExtractors>(self, handler: HandlerType) -> Self
                     where
-                        HandlerType: ::aws_smithy_http_server::operation::Handler<crate::operation_shape::GetCompanyOwners, HandlerExtractors>,
+                        HandlerType: ::aws_smithy_http_server::operation::Handler<crate::operation_shape::GetAllowedOwners, HandlerExtractors>,
 
                         ModelPl: ::aws_smithy_http_server::plugin::Plugin<
                             LocalIssues<L>,
-                            crate::operation_shape::GetCompanyOwners,
-                            ::aws_smithy_http_server::operation::IntoService<crate::operation_shape::GetCompanyOwners, HandlerType>
+                            crate::operation_shape::GetAllowedOwners,
+                            ::aws_smithy_http_server::operation::IntoService<crate::operation_shape::GetAllowedOwners, HandlerType>
                         >,
                         ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
                             LocalIssues<L>,
-                            crate::operation_shape::GetCompanyOwners,
+                            crate::operation_shape::GetAllowedOwners,
                             ModelPl::Output
                         >,
                         HttpPl: ::aws_smithy_http_server::plugin::Plugin<
                             LocalIssues<L>,
-                            crate::operation_shape::GetCompanyOwners,
+                            crate::operation_shape::GetAllowedOwners,
                             <
                                 ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
                                 as ::aws_smithy_http_server::plugin::Plugin<
                                     LocalIssues<L>,
-                                    crate::operation_shape::GetCompanyOwners,
+                                    crate::operation_shape::GetAllowedOwners,
                                     ModelPl::Output
                                 >
                             >::Output
@@ -428,27 +427,27 @@ impl<Body, L, HttpPl, ModelPl> LocalIssuesBuilder<Body, L, HttpPl, ModelPl> {
 {
         use ::aws_smithy_http_server::operation::OperationShapeExt;
         use ::aws_smithy_http_server::plugin::Plugin;
-        let svc = crate::operation_shape::GetCompanyOwners::from_handler(handler);
+        let svc = crate::operation_shape::GetAllowedOwners::from_handler(handler);
         let svc = self.model_plugin.apply(svc);
         let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
             .with_request_body_read_timeout(
                 crate::service_config::service_config()
                     .request_body
                     .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
-                        "dev.localissues#GetCompanyOwners",
+                        "dev.localissues#GetAllowedOwners",
                         "dev.localissues",
-                        "GetCompanyOwners",
+                        "GetAllowedOwners",
                     ))
                     .read_timeout
                     .unwrap_or_default(),
-                "dev.localissues#GetCompanyOwners",
+                "dev.localissues#GetAllowedOwners",
             )
             .apply(svc);
         let svc = self.http_plugin.apply(svc);
-        self.get_company_owners_custom(svc)
+        self.get_allowed_owners_custom(svc)
     }
 
-    /// Sets the [`GetCompanyOwners`](crate::operation_shape::GetCompanyOwners) operation.
+    /// Sets the [`GetAllowedOwners`](crate::operation_shape::GetAllowedOwners) operation.
     ///
     /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
     /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
@@ -460,42 +459,42 @@ impl<Body, L, HttpPl, ModelPl> LocalIssuesBuilder<Body, L, HttpPl, ModelPl> {
     ///
     /// use local_issues_sdk::{input, output, error};
     ///
-    /// async fn handler(input: input::GetCompanyOwnersInput) -> Result<output::GetCompanyOwnersOutput, error::GetCompanyOwnersError> {
+    /// async fn handler(input: input::GetAllowedOwnersInput) -> Result<output::GetAllowedOwnersOutput, error::GetAllowedOwnersError> {
     ///     todo!()
     /// }
     ///
     /// let config = LocalIssuesConfig::builder().build();
     /// let svc = ::tower::util::service_fn(handler);
     /// let app = LocalIssues::builder(config)
-    ///     .get_company_owners_service(svc)
+    ///     .get_allowed_owners_service(svc)
     ///     /* Set other handlers */
     ///     .build()
     ///     .unwrap();
     /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
     /// ```
     ///
-                    pub fn get_company_owners_service<S, ServiceExtractors, UpgradeExtractors>(self, service: S) -> Self
+                    pub fn get_allowed_owners_service<S, ServiceExtractors, UpgradeExtractors>(self, service: S) -> Self
                     where
-                        S: ::aws_smithy_http_server::operation::OperationService<crate::operation_shape::GetCompanyOwners, ServiceExtractors>,
+                        S: ::aws_smithy_http_server::operation::OperationService<crate::operation_shape::GetAllowedOwners, ServiceExtractors>,
 
                         ModelPl: ::aws_smithy_http_server::plugin::Plugin<
                             LocalIssues<L>,
-                            crate::operation_shape::GetCompanyOwners,
-                            ::aws_smithy_http_server::operation::Normalize<crate::operation_shape::GetCompanyOwners, S>
+                            crate::operation_shape::GetAllowedOwners,
+                            ::aws_smithy_http_server::operation::Normalize<crate::operation_shape::GetAllowedOwners, S>
                         >,
                         ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
                             LocalIssues<L>,
-                            crate::operation_shape::GetCompanyOwners,
+                            crate::operation_shape::GetAllowedOwners,
                             ModelPl::Output
                         >,
                         HttpPl: ::aws_smithy_http_server::plugin::Plugin<
                             LocalIssues<L>,
-                            crate::operation_shape::GetCompanyOwners,
+                            crate::operation_shape::GetAllowedOwners,
                             <
                                 ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
                                 as ::aws_smithy_http_server::plugin::Plugin<
                                     LocalIssues<L>,
-                                    crate::operation_shape::GetCompanyOwners,
+                                    crate::operation_shape::GetAllowedOwners,
                                     ModelPl::Output
                                 >
                             >::Output
@@ -507,29 +506,29 @@ impl<Body, L, HttpPl, ModelPl> LocalIssuesBuilder<Body, L, HttpPl, ModelPl> {
 {
         use ::aws_smithy_http_server::operation::OperationShapeExt;
         use ::aws_smithy_http_server::plugin::Plugin;
-        let svc = crate::operation_shape::GetCompanyOwners::from_service(service);
+        let svc = crate::operation_shape::GetAllowedOwners::from_service(service);
         let svc = self.model_plugin.apply(svc);
         let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
             .with_request_body_read_timeout(
                 crate::service_config::service_config()
                     .request_body
                     .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
-                        "dev.localissues#GetCompanyOwners",
+                        "dev.localissues#GetAllowedOwners",
                         "dev.localissues",
-                        "GetCompanyOwners",
+                        "GetAllowedOwners",
                     ))
                     .read_timeout
                     .unwrap_or_default(),
-                "dev.localissues#GetCompanyOwners",
+                "dev.localissues#GetAllowedOwners",
             )
             .apply(svc);
         let svc = self.http_plugin.apply(svc);
-        self.get_company_owners_custom(svc)
+        self.get_allowed_owners_custom(svc)
     }
 
-    /// Sets the [`GetCompanyOwners`](crate::operation_shape::GetCompanyOwners) to a custom [`Service`](tower::Service).
+    /// Sets the [`GetAllowedOwners`](crate::operation_shape::GetAllowedOwners) to a custom [`Service`](tower::Service).
     /// not constrained by the Smithy contract.
-    fn get_company_owners_custom<S>(mut self, svc: S) -> Self
+    fn get_allowed_owners_custom<S>(mut self, svc: S) -> Self
     where
         S: ::tower::Service<
                 ::http_1x::Request<Body>,
@@ -540,7 +539,7 @@ impl<Body, L, HttpPl, ModelPl> LocalIssuesBuilder<Body, L, HttpPl, ModelPl> {
             + 'static,
         S::Future: Send + 'static,
     {
-        self.get_company_owners = Some(::aws_smithy_http_server::routing::Route::new(svc));
+        self.get_allowed_owners = Some(::aws_smithy_http_server::routing::Route::new(svc));
         self
     }
 
@@ -1762,180 +1761,6 @@ impl<Body, L, HttpPl, ModelPl> LocalIssuesBuilder<Body, L, HttpPl, ModelPl> {
         self
     }
 
-    /// Sets the [`SetCompanyOwners`](crate::operation_shape::SetCompanyOwners) operation.
-    ///
-    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
-    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
-    ///
-    /// # Example
-    ///
-    /// ```no_run
-    /// use local_issues_sdk::{LocalIssues, LocalIssuesConfig};
-    ///
-    /// use local_issues_sdk::{input, output, error};
-    ///
-    /// async fn handler(input: input::SetCompanyOwnersInput) -> Result<output::SetCompanyOwnersOutput, error::SetCompanyOwnersError> {
-    ///     todo!()
-    /// }
-    ///
-    /// let config = LocalIssuesConfig::builder().build();
-    /// let app = LocalIssues::builder(config)
-    ///     .set_company_owners(handler)
-    ///     /* Set other handlers */
-    ///     .build()
-    ///     .unwrap();
-    /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
-    /// ```
-    ///
-                    pub fn set_company_owners<HandlerType, HandlerExtractors, UpgradeExtractors>(self, handler: HandlerType) -> Self
-                    where
-                        HandlerType: ::aws_smithy_http_server::operation::Handler<crate::operation_shape::SetCompanyOwners, HandlerExtractors>,
-
-                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
-                            LocalIssues<L>,
-                            crate::operation_shape::SetCompanyOwners,
-                            ::aws_smithy_http_server::operation::IntoService<crate::operation_shape::SetCompanyOwners, HandlerType>
-                        >,
-                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
-                            LocalIssues<L>,
-                            crate::operation_shape::SetCompanyOwners,
-                            ModelPl::Output
-                        >,
-                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
-                            LocalIssues<L>,
-                            crate::operation_shape::SetCompanyOwners,
-                            <
-                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
-                                as ::aws_smithy_http_server::plugin::Plugin<
-                                    LocalIssues<L>,
-                                    crate::operation_shape::SetCompanyOwners,
-                                    ModelPl::Output
-                                >
-                            >::Output
-                        >,
-
-                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
-                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
-
-{
-        use ::aws_smithy_http_server::operation::OperationShapeExt;
-        use ::aws_smithy_http_server::plugin::Plugin;
-        let svc = crate::operation_shape::SetCompanyOwners::from_handler(handler);
-        let svc = self.model_plugin.apply(svc);
-        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
-            .with_request_body_read_timeout(
-                crate::service_config::service_config()
-                    .request_body
-                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
-                        "dev.localissues#SetCompanyOwners",
-                        "dev.localissues",
-                        "SetCompanyOwners",
-                    ))
-                    .read_timeout
-                    .unwrap_or_default(),
-                "dev.localissues#SetCompanyOwners",
-            )
-            .apply(svc);
-        let svc = self.http_plugin.apply(svc);
-        self.set_company_owners_custom(svc)
-    }
-
-    /// Sets the [`SetCompanyOwners`](crate::operation_shape::SetCompanyOwners) operation.
-    ///
-    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
-    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
-    ///
-    /// # Example
-    ///
-    /// ```no_run
-    /// use local_issues_sdk::{LocalIssues, LocalIssuesConfig};
-    ///
-    /// use local_issues_sdk::{input, output, error};
-    ///
-    /// async fn handler(input: input::SetCompanyOwnersInput) -> Result<output::SetCompanyOwnersOutput, error::SetCompanyOwnersError> {
-    ///     todo!()
-    /// }
-    ///
-    /// let config = LocalIssuesConfig::builder().build();
-    /// let svc = ::tower::util::service_fn(handler);
-    /// let app = LocalIssues::builder(config)
-    ///     .set_company_owners_service(svc)
-    ///     /* Set other handlers */
-    ///     .build()
-    ///     .unwrap();
-    /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
-    /// ```
-    ///
-                    pub fn set_company_owners_service<S, ServiceExtractors, UpgradeExtractors>(self, service: S) -> Self
-                    where
-                        S: ::aws_smithy_http_server::operation::OperationService<crate::operation_shape::SetCompanyOwners, ServiceExtractors>,
-
-                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
-                            LocalIssues<L>,
-                            crate::operation_shape::SetCompanyOwners,
-                            ::aws_smithy_http_server::operation::Normalize<crate::operation_shape::SetCompanyOwners, S>
-                        >,
-                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
-                            LocalIssues<L>,
-                            crate::operation_shape::SetCompanyOwners,
-                            ModelPl::Output
-                        >,
-                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
-                            LocalIssues<L>,
-                            crate::operation_shape::SetCompanyOwners,
-                            <
-                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
-                                as ::aws_smithy_http_server::plugin::Plugin<
-                                    LocalIssues<L>,
-                                    crate::operation_shape::SetCompanyOwners,
-                                    ModelPl::Output
-                                >
-                            >::Output
-                        >,
-
-                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
-                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
-
-{
-        use ::aws_smithy_http_server::operation::OperationShapeExt;
-        use ::aws_smithy_http_server::plugin::Plugin;
-        let svc = crate::operation_shape::SetCompanyOwners::from_service(service);
-        let svc = self.model_plugin.apply(svc);
-        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
-            .with_request_body_read_timeout(
-                crate::service_config::service_config()
-                    .request_body
-                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
-                        "dev.localissues#SetCompanyOwners",
-                        "dev.localissues",
-                        "SetCompanyOwners",
-                    ))
-                    .read_timeout
-                    .unwrap_or_default(),
-                "dev.localissues#SetCompanyOwners",
-            )
-            .apply(svc);
-        let svc = self.http_plugin.apply(svc);
-        self.set_company_owners_custom(svc)
-    }
-
-    /// Sets the [`SetCompanyOwners`](crate::operation_shape::SetCompanyOwners) to a custom [`Service`](tower::Service).
-    /// not constrained by the Smithy contract.
-    fn set_company_owners_custom<S>(mut self, svc: S) -> Self
-    where
-        S: ::tower::Service<
-                ::http_1x::Request<Body>,
-                Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>,
-                Error = ::std::convert::Infallible,
-            > + Clone
-            + Send
-            + 'static,
-        S::Future: Send + 'static,
-    {
-        self.set_company_owners = Some(::aws_smithy_http_server::routing::Route::new(svc));
-        self
-    }
-
     /// Sets the [`UnlinkIssue`](crate::operation_shape::UnlinkIssue) operation.
     ///
     /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
@@ -2319,10 +2144,10 @@ impl<Body, L, HttpPl, ModelPl> LocalIssuesBuilder<Body, L, HttpPl, ModelPl> {
                 missing_operation_names
                     .insert(crate::operation_shape::CreateIssue::ID, ".create_issue()");
             }
-            if self.get_company_owners.is_none() {
+            if self.get_allowed_owners.is_none() {
                 missing_operation_names.insert(
-                    crate::operation_shape::GetCompanyOwners::ID,
-                    ".get_company_owners()",
+                    crate::operation_shape::GetAllowedOwners::ID,
+                    ".get_allowed_owners()",
                 );
             }
             if self.get_health.is_none() {
@@ -2355,12 +2180,6 @@ impl<Body, L, HttpPl, ModelPl> LocalIssuesBuilder<Body, L, HttpPl, ModelPl> {
                 missing_operation_names
                     .insert(crate::operation_shape::RaiseIssue::ID, ".raise_issue()");
             }
-            if self.set_company_owners.is_none() {
-                missing_operation_names.insert(
-                    crate::operation_shape::SetCompanyOwners::ID,
-                    ".set_company_owners()",
-                );
-            }
             if self.unlink_issue.is_none() {
                 missing_operation_names
                     .insert(crate::operation_shape::UnlinkIssue::ID, ".unlink_issue()");
@@ -2392,8 +2211,8 @@ impl<Body, L, HttpPl, ModelPl> LocalIssuesBuilder<Body, L, HttpPl, ModelPl> {
                     self.create_issue.expect(unexpected_error_msg),
                 ),
                 (
-                    request_specs::get_company_owners(),
-                    self.get_company_owners.expect(unexpected_error_msg),
+                    request_specs::get_allowed_owners(),
+                    self.get_allowed_owners.expect(unexpected_error_msg),
                 ),
                 (
                     request_specs::get_health(),
@@ -2422,10 +2241,6 @@ impl<Body, L, HttpPl, ModelPl> LocalIssuesBuilder<Body, L, HttpPl, ModelPl> {
                 (
                     request_specs::raise_issue(),
                     self.raise_issue.expect(unexpected_error_msg),
-                ),
-                (
-                    request_specs::set_company_owners(),
-                    self.set_company_owners.expect(unexpected_error_msg),
                 ),
                 (
                     request_specs::unlink_issue(),
@@ -2479,8 +2294,8 @@ impl<Body, L, HttpPl, ModelPl> LocalIssuesBuilder<Body, L, HttpPl, ModelPl> {
                 }),
             ),
             (
-                request_specs::get_company_owners(),
-                self.get_company_owners.unwrap_or_else(|| {
+                request_specs::get_allowed_owners(),
+                self.get_allowed_owners.unwrap_or_else(|| {
                     let svc = ::aws_smithy_http_server::operation::MissingFailure::<
                         ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
                     >::default();
@@ -2544,15 +2359,6 @@ impl<Body, L, HttpPl, ModelPl> LocalIssuesBuilder<Body, L, HttpPl, ModelPl> {
             (
                 request_specs::raise_issue(),
                 self.raise_issue.unwrap_or_else(|| {
-                    let svc = ::aws_smithy_http_server::operation::MissingFailure::<
-                        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
-                    >::default();
-                    ::aws_smithy_http_server::routing::Route::new(svc)
-                }),
-            ),
-            (
-                request_specs::set_company_owners(),
-                self.set_company_owners.unwrap_or_else(|| {
                     let svc = ::aws_smithy_http_server::operation::MissingFailure::<
                         ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
                     >::default();
@@ -2648,7 +2454,7 @@ mod request_specs {
                     ),
                 )
     }
-    pub(super) fn get_company_owners(
+    pub(super) fn get_allowed_owners(
     ) -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
         ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
                     ::http_1x::Method::GET,
@@ -2656,7 +2462,7 @@ mod request_specs {
                         ::aws_smithy_http_server::routing::request_spec::PathAndQuerySpec::new(
                             ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
     ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("settings")),
-    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("company-owners")),
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("allowed-owners")),
 ]),
                             ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
 ])
@@ -2770,22 +2576,6 @@ mod request_specs {
                     ),
                 )
     }
-    pub(super) fn set_company_owners(
-    ) -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
-        ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
-                    ::http_1x::Method::PUT,
-                    ::aws_smithy_http_server::routing::request_spec::UriSpec::new(
-                        ::aws_smithy_http_server::routing::request_spec::PathAndQuerySpec::new(
-                            ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
-    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("settings")),
-    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("company-owners")),
-]),
-                            ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
-])
-                        )
-                    ),
-                )
-    }
     pub(super) fn unlink_issue() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
         ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
                     ::http_1x::Method::POST,
@@ -2850,7 +2640,7 @@ impl LocalIssues<()> {
         LocalIssuesBuilder {
             check_outbound: None,
             create_issue: None,
-            get_company_owners: None,
+            get_allowed_owners: None,
             get_health: None,
             get_issue: None,
             link_issue: None,
@@ -2858,7 +2648,6 @@ impl LocalIssues<()> {
             lower_issue: None,
             put_external_ref: None,
             raise_issue: None,
-            set_company_owners: None,
             unlink_issue: None,
             update_issue: None,
             layer: config.layers,
@@ -2890,7 +2679,7 @@ impl LocalIssues<()> {
         LocalIssuesBuilder {
             check_outbound: None,
             create_issue: None,
-            get_company_owners: None,
+            get_allowed_owners: None,
             get_health: None,
             get_issue: None,
             link_issue: None,
@@ -2898,7 +2687,6 @@ impl LocalIssues<()> {
             lower_issue: None,
             put_external_ref: None,
             raise_issue: None,
-            set_company_owners: None,
             unlink_issue: None,
             update_issue: None,
             layer: ::tower::layer::util::Identity::new(),
@@ -3025,7 +2813,7 @@ where
 pub enum Operation {
     CheckOutbound,
     CreateIssue,
-    GetCompanyOwners,
+    GetAllowedOwners,
     GetHealth,
     GetIssue,
     LinkIssue,
@@ -3033,7 +2821,6 @@ pub enum Operation {
     LowerIssue,
     PutExternalRef,
     RaiseIssue,
-    SetCompanyOwners,
     UnlinkIssue,
     UpdateIssue,
 }
@@ -3052,10 +2839,10 @@ impl Operation {
                 "dev.localissues",
                 "CreateIssue",
             ),
-            Operation::GetCompanyOwners => ::aws_smithy_http_server::shape_id::ShapeId::new(
-                "dev.localissues#GetCompanyOwners",
+            Operation::GetAllowedOwners => ::aws_smithy_http_server::shape_id::ShapeId::new(
+                "dev.localissues#GetAllowedOwners",
                 "dev.localissues",
-                "GetCompanyOwners",
+                "GetAllowedOwners",
             ),
             Operation::GetHealth => ::aws_smithy_http_server::shape_id::ShapeId::new(
                 "dev.localissues#GetHealth",
@@ -3092,11 +2879,6 @@ impl Operation {
                 "dev.localissues",
                 "RaiseIssue",
             ),
-            Operation::SetCompanyOwners => ::aws_smithy_http_server::shape_id::ShapeId::new(
-                "dev.localissues#SetCompanyOwners",
-                "dev.localissues",
-                "SetCompanyOwners",
-            ),
             Operation::UnlinkIssue => ::aws_smithy_http_server::shape_id::ShapeId::new(
                 "dev.localissues#UnlinkIssue",
                 "dev.localissues",
@@ -3121,10 +2903,10 @@ impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_sh
     const VALUE: Operation = Operation::CreateIssue;
 }
 impl<L>
-    ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::GetCompanyOwners>
+    ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::GetAllowedOwners>
     for LocalIssues<L>
 {
-    const VALUE: Operation = Operation::GetCompanyOwners;
+    const VALUE: Operation = Operation::GetAllowedOwners;
 }
 impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::GetHealth>
     for LocalIssues<L>
@@ -3160,12 +2942,6 @@ impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_sh
     for LocalIssues<L>
 {
     const VALUE: Operation = Operation::RaiseIssue;
-}
-impl<L>
-    ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::SetCompanyOwners>
-    for LocalIssues<L>
-{
-    const VALUE: Operation = Operation::SetCompanyOwners;
 }
 impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::UnlinkIssue>
     for LocalIssues<L>
@@ -3383,13 +3159,13 @@ macro_rules! scope {
                             scope! { @ $ name, $ contains (CreateIssue $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
                         };
 
-                        // GetCompanyOwners match found, pop from both `member` and `not_member`
-                        (@ $ name: ident, $ contains: ident (GetCompanyOwners $($ member: ident)*) ($($ temp: ident)*) (GetCompanyOwners $($ not_member: ident)*)) => {
+                        // GetAllowedOwners match found, pop from both `member` and `not_member`
+                        (@ $ name: ident, $ contains: ident (GetAllowedOwners $($ member: ident)*) ($($ temp: ident)*) (GetAllowedOwners $($ not_member: ident)*)) => {
                             scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
                         };
-                        // GetCompanyOwners match not found, pop from `not_member` into `temp` stack
-                        (@ $ name: ident, $ contains: ident (GetCompanyOwners $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
-                            scope! { @ $ name, $ contains (GetCompanyOwners $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
+                        // GetAllowedOwners match not found, pop from `not_member` into `temp` stack
+                        (@ $ name: ident, $ contains: ident (GetAllowedOwners $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains (GetAllowedOwners $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
                         };
 
                         // GetHealth match found, pop from both `member` and `not_member`
@@ -3455,15 +3231,6 @@ macro_rules! scope {
                             scope! { @ $ name, $ contains (RaiseIssue $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
                         };
 
-                        // SetCompanyOwners match found, pop from both `member` and `not_member`
-                        (@ $ name: ident, $ contains: ident (SetCompanyOwners $($ member: ident)*) ($($ temp: ident)*) (SetCompanyOwners $($ not_member: ident)*)) => {
-                            scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
-                        };
-                        // SetCompanyOwners match not found, pop from `not_member` into `temp` stack
-                        (@ $ name: ident, $ contains: ident (SetCompanyOwners $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
-                            scope! { @ $ name, $ contains (SetCompanyOwners $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
-                        };
-
                         // UnlinkIssue match found, pop from both `member` and `not_member`
                         (@ $ name: ident, $ contains: ident (UnlinkIssue $($ member: ident)*) ($($ temp: ident)*) (UnlinkIssue $($ not_member: ident)*)) => {
                             scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
@@ -3496,7 +3263,7 @@ macro_rules! scope {
                                 excludes: []
                             }
                         }
-                        scope! { @ $ name, False ($($ include)*) () (CheckOutbound CreateIssue GetCompanyOwners GetHealth GetIssue LinkIssue ListIssues LowerIssue PutExternalRef RaiseIssue SetCompanyOwners UnlinkIssue UpdateIssue) }
+                        scope! { @ $ name, False ($($ include)*) () (CheckOutbound CreateIssue GetAllowedOwners GetHealth GetIssue LinkIssue ListIssues LowerIssue PutExternalRef RaiseIssue UnlinkIssue UpdateIssue) }
                     };
                     (
                         $(#[$ attrs:meta])*
@@ -3513,6 +3280,6 @@ macro_rules! scope {
                                 excludes: [$($ exclude),*]
                             }
                         }
-                        scope! { @ $ name, True ($($ exclude)*) () (CheckOutbound CreateIssue GetCompanyOwners GetHealth GetIssue LinkIssue ListIssues LowerIssue PutExternalRef RaiseIssue SetCompanyOwners UnlinkIssue UpdateIssue) }
+                        scope! { @ $ name, True ($($ exclude)*) () (CheckOutbound CreateIssue GetAllowedOwners GetHealth GetIssue LinkIssue ListIssues LowerIssue PutExternalRef RaiseIssue UnlinkIssue UpdateIssue) }
                     };
                 }

@@ -26,6 +26,14 @@ push の前に流す物は `.claude/roles/config.jsonc` の `push` の欄に書�
 
 この repo は公開なので、試験・例・docs のデータ（課題の Key・題・本文・owner の名）には、作り物と分かる物だけを使う（`EXAMPLE-1`・`example/repo#1`・`local-1`・`t-abcd`）。本物の課題の Key や中身・会社の課題の Key や題・会社の owner の名を書かない。CHANGELOG と commit に、この repo を作る roster の課題の Key（`AI-119` の段）を書くのは、作業の印で、データではない。
 
+## 手元で起こす
+
+image の外で `local-issues-server` を起こす時は、DB と container の中だけの口の socket の置き場を、書ける所に替える（既定の `/data`・`/run/local-issues` は image の中の物。socket を作れないと、server は訳を出して起きない）。
+
+```sh
+LOCAL_ISSUES_DB=/tmp/local-issues/local-issues.db LOCAL_ISSUES_ADMIN_SOCKET=/tmp/local-issues/admin.sock LOCAL_ISSUES_LISTEN=127.0.0.1:18880 cargo run -p local-issues --bin local-issues-server
+```
+
 ## crate
 
 | crate | 中身 |

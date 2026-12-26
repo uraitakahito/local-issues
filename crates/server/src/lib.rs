@@ -2,15 +2,17 @@
 //!
 //! 定義（model/）から作った骨（crates/local-issues-sdk/）に処理（handler）を入れ、守りの層（[`guard`]）を前に掛ける。
 //! 画面は持たない（local-issues-view が API を読んで描く）。外（Jira・GitHub）へはつながらない。
-//! 操作: 課題（[`issues`]）・外の課題の写し（[`refs`]）・外へ出す字の当てと会社の owner（[`outbound`]）。
+//! 操作: 課題（[`issues`]）・外の課題の写し（[`refs`]）・外へ出す字の当てと出してよい owner（[`outbound`]）。
+//! 出してよい owner の一覧を書く道は、container の中だけの口（[`admin`]）に置く。
 //! 手の道（定義の外）の控え（[`hand`]）は、同じ Router に並べる。
+pub mod admin;
 pub mod db;
 mod errors;
 mod generated;
 mod guard;
 mod hand;
 mod issues;
-mod outbound;
+pub mod outbound;
 mod refs;
 
 use std::sync::Arc;
@@ -66,8 +68,7 @@ pub fn app_with(db: Arc<Db>, timeout: Duration) -> Router {
         .lower_issue(with_db_write!(issues::lower_issue))
         .put_external_ref(with_db_write!(refs::put_external_ref))
         .check_outbound(with_db!(outbound::check_outbound))
-        .get_company_owners(with_db!(outbound::get_company_owners))
-        .set_company_owners(with_db_write!(outbound::set_company_owners))
+        .get_allowed_owners(with_db!(outbound::get_allowed_owners))
         .build()
         .expect("どの操作にも handler がある");
     hand::routes(db.clone())
@@ -87,7 +88,7 @@ pub fn app_with(db: Arc<Db>, timeout: Duration) -> Router {
 /// 書く操作を別の task で走らせ、その終わりを待つ。守りの層の時間切れ（[`REQUEST_TIMEOUT`]）が待つのをやめても、task は
 /// commit まで走るので、書き込みが transaction の途中で捨てられない。そのため、書く操作の 503 は「書けたか分からない」
 /// （送り直す前に読んで確かめる。docs の「API の決まり」）。
-async fn detached<T, E>(
+pub(crate) async fn detached<T, E>(
     work: impl std::future::Future<Output = Result<T, E>> + Send + 'static,
 ) -> Result<T, E>
 where

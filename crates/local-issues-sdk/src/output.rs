@@ -235,21 +235,21 @@ impl PutExternalRefOutput {
     ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
 )]
 pub struct CheckOutboundOutput {
-    /// 当てたか（的が会社の owner か gist の時）。
+    /// 当てたか（的が出してよい owner の repo でない時）。
     pub checked: bool,
-    /// 会社の owner の一覧が 1 つ以上在るか（空なら、gist のほかは当てない）。
-    pub owners_set: bool,
+    /// 出してよい owner の一覧が 1 つ以上在るか（空なら、みなの的に当てる）。
+    pub allowed_set: bool,
     /// 当たった物（番号の順）。当てなかった時は空。
     pub matches: ::std::vec::Vec<crate::model::OutboundMatch>,
 }
 impl CheckOutboundOutput {
-    /// 当てたか（的が会社の owner か gist の時）。
+    /// 当てたか（的が出してよい owner の repo でない時）。
     pub fn checked(&self) -> bool {
         self.checked
     }
-    /// 会社の owner の一覧が 1 つ以上在るか（空なら、gist のほかは当てない）。
-    pub fn owners_set(&self) -> bool {
-        self.owners_set
+    /// 出してよい owner の一覧が 1 つ以上在るか（空なら、みなの的に当てる）。
+    pub fn allowed_set(&self) -> bool {
+        self.allowed_set
     }
     /// 当たった物（番号の順）。当てなかった時は空。
     pub fn matches(&self) -> &[crate::model::OutboundMatch] {
@@ -268,43 +268,33 @@ impl CheckOutboundOutput {
 #[derive(
     ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
 )]
-pub struct GetCompanyOwnersOutput {
+pub struct GetAllowedOwnersOutput {
     #[allow(missing_docs)] // documentation missing in model
     pub owners: ::std::vec::Vec<::std::string::String>,
+    /// 一覧を最後に変えた時刻。一覧の行が無ければ欄ごと無い。
+    pub updated_at: ::std::option::Option<::aws_smithy_types::DateTime>,
+    /// 一覧を最後に変えた道: `admin-socket`（container の中の口）か `LOCAL_ISSUES_ALLOWED_OWNERS`（起こす時の初めの値）。 名乗りでなく道を書く（書いた人は確かめられない）。一覧の行が無ければ欄ごと無い。
+    pub updated_by: ::std::option::Option<::std::string::String>,
 }
-impl GetCompanyOwnersOutput {
+impl GetAllowedOwnersOutput {
     #[allow(missing_docs)] // documentation missing in model
     pub fn owners(&self) -> &[::std::string::String] {
         use std::ops::Deref;
         self.owners.deref()
     }
-}
-impl GetCompanyOwnersOutput {
-    /// Creates a new builder-style object to manufacture [`GetCompanyOwnersOutput`](crate::output::GetCompanyOwnersOutput).
-    pub fn builder() -> crate::output::get_company_owners_output::Builder {
-        crate::output::get_company_owners_output::Builder::default()
+    /// 一覧を最後に変えた時刻。一覧の行が無ければ欄ごと無い。
+    pub fn updated_at(&self) -> ::std::option::Option<&::aws_smithy_types::DateTime> {
+        self.updated_at.as_ref()
+    }
+    /// 一覧を最後に変えた道: `admin-socket`（container の中の口）か `LOCAL_ISSUES_ALLOWED_OWNERS`（起こす時の初めの値）。 名乗りでなく道を書く（書いた人は確かめられない）。一覧の行が無ければ欄ごと無い。
+    pub fn updated_by(&self) -> ::std::option::Option<&str> {
+        self.updated_by.as_deref()
     }
 }
-
-#[allow(missing_docs)] // documentation missing in model
-#[derive(
-    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
-)]
-pub struct SetCompanyOwnersOutput {
-    #[allow(missing_docs)] // documentation missing in model
-    pub owners: ::std::vec::Vec<::std::string::String>,
-}
-impl SetCompanyOwnersOutput {
-    #[allow(missing_docs)] // documentation missing in model
-    pub fn owners(&self) -> &[::std::string::String] {
-        use std::ops::Deref;
-        self.owners.deref()
-    }
-}
-impl SetCompanyOwnersOutput {
-    /// Creates a new builder-style object to manufacture [`SetCompanyOwnersOutput`](crate::output::SetCompanyOwnersOutput).
-    pub fn builder() -> crate::output::set_company_owners_output::Builder {
-        crate::output::set_company_owners_output::Builder::default()
+impl GetAllowedOwnersOutput {
+    /// Creates a new builder-style object to manufacture [`GetAllowedOwnersOutput`](crate::output::GetAllowedOwnersOutput).
+    pub fn builder() -> crate::output::get_allowed_owners_output::Builder {
+        crate::output::get_allowed_owners_output::Builder::default()
     }
 }
 /// See [`GetHealthOutput`](crate::output::GetHealthOutput).
@@ -896,8 +886,8 @@ pub mod check_outbound_output {
     pub enum ConstraintViolation {
         /// `checked` was not provided but it is required when building `CheckOutboundOutput`.
         MissingChecked,
-        /// `owners_set` was not provided but it is required when building `CheckOutboundOutput`.
-        MissingOwnersSet,
+        /// `allowed_set` was not provided but it is required when building `CheckOutboundOutput`.
+        MissingAllowedSet,
         /// `matches` was not provided but it is required when building `CheckOutboundOutput`.
         MissingMatches,
     }
@@ -905,7 +895,7 @@ pub mod check_outbound_output {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
                 ConstraintViolation::MissingChecked => write!(f, "`checked` was not provided but it is required when building `CheckOutboundOutput`"),
-                ConstraintViolation::MissingOwnersSet => write!(f, "`owners_set` was not provided but it is required when building `CheckOutboundOutput`"),
+                ConstraintViolation::MissingAllowedSet => write!(f, "`allowed_set` was not provided but it is required when building `CheckOutboundOutput`"),
                 ConstraintViolation::MissingMatches => write!(f, "`matches` was not provided but it is required when building `CheckOutboundOutput`"),
             }
         }
@@ -922,18 +912,18 @@ pub mod check_outbound_output {
     #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
     pub struct Builder {
         pub(crate) checked: ::std::option::Option<bool>,
-        pub(crate) owners_set: ::std::option::Option<bool>,
+        pub(crate) allowed_set: ::std::option::Option<bool>,
         pub(crate) matches: ::std::option::Option<::std::vec::Vec<crate::model::OutboundMatch>>,
     }
     impl Builder {
-        /// 当てたか（的が会社の owner か gist の時）。
+        /// 当てたか（的が出してよい owner の repo でない時）。
         pub fn checked(mut self, input: bool) -> Self {
             self.checked = Some(input);
             self
         }
-        /// 会社の owner の一覧が 1 つ以上在るか（空なら、gist のほかは当てない）。
-        pub fn owners_set(mut self, input: bool) -> Self {
-            self.owners_set = Some(input);
+        /// 出してよい owner の一覧が 1 つ以上在るか（空なら、みなの的に当てる）。
+        pub fn allowed_set(mut self, input: bool) -> Self {
+            self.allowed_set = Some(input);
             self
         }
         /// 当たった物（番号の順）。当てなかった時は空。
@@ -953,43 +943,45 @@ pub mod check_outbound_output {
         ) -> Result<crate::output::CheckOutboundOutput, ConstraintViolation> {
             Ok(crate::output::CheckOutboundOutput {
                 checked: self.checked.ok_or(ConstraintViolation::MissingChecked)?,
-                owners_set: self
-                    .owners_set
-                    .ok_or(ConstraintViolation::MissingOwnersSet)?,
+                allowed_set: self
+                    .allowed_set
+                    .ok_or(ConstraintViolation::MissingAllowedSet)?,
                 matches: self.matches.ok_or(ConstraintViolation::MissingMatches)?,
             })
         }
     }
 }
-/// See [`GetCompanyOwnersOutput`](crate::output::GetCompanyOwnersOutput).
-pub mod get_company_owners_output {
+/// See [`GetAllowedOwnersOutput`](crate::output::GetAllowedOwnersOutput).
+pub mod get_allowed_owners_output {
 
     #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
     /// Holds one variant for each of the ways the builder can fail.
     #[allow(clippy::enum_variant_names)]
     pub enum ConstraintViolation {
-        /// `owners` was not provided but it is required when building `GetCompanyOwnersOutput`.
+        /// `owners` was not provided but it is required when building `GetAllowedOwnersOutput`.
         MissingOwners,
     }
     impl ::std::fmt::Display for ConstraintViolation {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                ConstraintViolation::MissingOwners => write!(f, "`owners` was not provided but it is required when building `GetCompanyOwnersOutput`"),
+                ConstraintViolation::MissingOwners => write!(f, "`owners` was not provided but it is required when building `GetAllowedOwnersOutput`"),
             }
         }
     }
     impl ::std::error::Error for ConstraintViolation {}
-    impl ::std::convert::TryFrom<Builder> for crate::output::GetCompanyOwnersOutput {
+    impl ::std::convert::TryFrom<Builder> for crate::output::GetAllowedOwnersOutput {
         type Error = ConstraintViolation;
 
         fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
             builder.build()
         }
     }
-    /// A builder for [`GetCompanyOwnersOutput`](crate::output::GetCompanyOwnersOutput).
+    /// A builder for [`GetAllowedOwnersOutput`](crate::output::GetAllowedOwnersOutput).
     #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
     pub struct Builder {
         pub(crate) owners: ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+        pub(crate) updated_at: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) updated_by: ::std::option::Option<::std::string::String>,
     }
     impl Builder {
         #[allow(missing_docs)] // documentation missing in model
@@ -997,70 +989,33 @@ pub mod get_company_owners_output {
             self.owners = Some(input);
             self
         }
-        /// Consumes the builder and constructs a [`GetCompanyOwnersOutput`](crate::output::GetCompanyOwnersOutput).
-        ///
-        /// The builder fails to construct a [`GetCompanyOwnersOutput`](crate::output::GetCompanyOwnersOutput) if you do not provide a value for all non-`Option`al members.
-        ///
-        pub fn build(self) -> Result<crate::output::GetCompanyOwnersOutput, ConstraintViolation> {
-            self.build_enforcing_required_and_enum_traits()
-        }
-        fn build_enforcing_required_and_enum_traits(
-            self,
-        ) -> Result<crate::output::GetCompanyOwnersOutput, ConstraintViolation> {
-            Ok(crate::output::GetCompanyOwnersOutput {
-                owners: self.owners.ok_or(ConstraintViolation::MissingOwners)?,
-            })
-        }
-    }
-}
-/// See [`SetCompanyOwnersOutput`](crate::output::SetCompanyOwnersOutput).
-pub mod set_company_owners_output {
-
-    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
-    /// Holds one variant for each of the ways the builder can fail.
-    #[allow(clippy::enum_variant_names)]
-    pub enum ConstraintViolation {
-        /// `owners` was not provided but it is required when building `SetCompanyOwnersOutput`.
-        MissingOwners,
-    }
-    impl ::std::fmt::Display for ConstraintViolation {
-        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            match self {
-                ConstraintViolation::MissingOwners => write!(f, "`owners` was not provided but it is required when building `SetCompanyOwnersOutput`"),
-            }
-        }
-    }
-    impl ::std::error::Error for ConstraintViolation {}
-    impl ::std::convert::TryFrom<Builder> for crate::output::SetCompanyOwnersOutput {
-        type Error = ConstraintViolation;
-
-        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
-            builder.build()
-        }
-    }
-    /// A builder for [`SetCompanyOwnersOutput`](crate::output::SetCompanyOwnersOutput).
-    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
-    pub struct Builder {
-        pub(crate) owners: ::std::option::Option<::std::vec::Vec<::std::string::String>>,
-    }
-    impl Builder {
-        #[allow(missing_docs)] // documentation missing in model
-        pub fn owners(mut self, input: ::std::vec::Vec<::std::string::String>) -> Self {
-            self.owners = Some(input);
+        /// 一覧を最後に変えた時刻。一覧の行が無ければ欄ごと無い。
+        pub fn updated_at(
+            mut self,
+            input: ::std::option::Option<::aws_smithy_types::DateTime>,
+        ) -> Self {
+            self.updated_at = input;
             self
         }
-        /// Consumes the builder and constructs a [`SetCompanyOwnersOutput`](crate::output::SetCompanyOwnersOutput).
+        /// 一覧を最後に変えた道: `admin-socket`（container の中の口）か `LOCAL_ISSUES_ALLOWED_OWNERS`（起こす時の初めの値）。 名乗りでなく道を書く（書いた人は確かめられない）。一覧の行が無ければ欄ごと無い。
+        pub fn updated_by(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+            self.updated_by = input;
+            self
+        }
+        /// Consumes the builder and constructs a [`GetAllowedOwnersOutput`](crate::output::GetAllowedOwnersOutput).
         ///
-        /// The builder fails to construct a [`SetCompanyOwnersOutput`](crate::output::SetCompanyOwnersOutput) if you do not provide a value for all non-`Option`al members.
+        /// The builder fails to construct a [`GetAllowedOwnersOutput`](crate::output::GetAllowedOwnersOutput) if you do not provide a value for all non-`Option`al members.
         ///
-        pub fn build(self) -> Result<crate::output::SetCompanyOwnersOutput, ConstraintViolation> {
+        pub fn build(self) -> Result<crate::output::GetAllowedOwnersOutput, ConstraintViolation> {
             self.build_enforcing_required_and_enum_traits()
         }
         fn build_enforcing_required_and_enum_traits(
             self,
-        ) -> Result<crate::output::SetCompanyOwnersOutput, ConstraintViolation> {
-            Ok(crate::output::SetCompanyOwnersOutput {
+        ) -> Result<crate::output::GetAllowedOwnersOutput, ConstraintViolation> {
+            Ok(crate::output::GetAllowedOwnersOutput {
                 owners: self.owners.ok_or(ConstraintViolation::MissingOwners)?,
+                updated_at: self.updated_at,
+                updated_by: self.updated_by,
             })
         }
     }

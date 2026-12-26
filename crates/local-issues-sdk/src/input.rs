@@ -417,7 +417,7 @@ pub struct CheckOutboundInput {
     pub text: ::std::string::String,
     /// 的の repo（`owner/repo`。大文字・小文字を問わない）。
     pub repo: ::std::option::Option<::std::string::String>,
-    /// owner に依らず外へ出る的（gist）。true なら、いつも当てる。
+    /// owner に依らず外へ出る的（gist）。true なら、いつも当てる（`repo` が無い時も当てる）。
     pub gist: ::std::option::Option<bool>,
 }
 impl CheckOutboundInput {
@@ -430,7 +430,7 @@ impl CheckOutboundInput {
     pub fn repo(&self) -> ::std::option::Option<&str> {
         self.repo.as_deref()
     }
-    /// owner に依らず外へ出る的（gist）。true なら、いつも当てる。
+    /// owner に依らず外へ出る的（gist）。true なら、いつも当てる（`repo` が無い時も当てる）。
     pub fn gist(&self) -> ::std::option::Option<bool> {
         self.gist
     }
@@ -449,46 +449,14 @@ impl CheckOutboundInput {
 #[derive(
     ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
 )]
-pub struct GetCompanyOwnersInput {}
-impl crate::constrained::Constrained for crate::input::GetCompanyOwnersInput {
-    type Unconstrained = crate::input::get_company_owners_input_internal::Builder;
+pub struct GetAllowedOwnersInput {}
+impl crate::constrained::Constrained for crate::input::GetAllowedOwnersInput {
+    type Unconstrained = crate::input::get_allowed_owners_input_internal::Builder;
 }
-impl GetCompanyOwnersInput {
-    /// Creates a new builder-style object to manufacture [`GetCompanyOwnersInput`](crate::input::GetCompanyOwnersInput).
-    pub fn builder() -> crate::input::get_company_owners_input::Builder {
-        crate::input::get_company_owners_input::Builder::default()
-    }
-}
-
-#[allow(missing_docs)] // documentation missing in model
-#[derive(
-    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
-)]
-pub struct SetCompanyOwnersInput {
-    #[allow(missing_docs)] // documentation missing in model
-    pub owners: ::std::vec::Vec<::std::string::String>,
-    /// 書いた人の名。
-    pub actor: ::std::string::String,
-}
-impl SetCompanyOwnersInput {
-    #[allow(missing_docs)] // documentation missing in model
-    pub fn owners(&self) -> &[::std::string::String] {
-        use std::ops::Deref;
-        self.owners.deref()
-    }
-    /// 書いた人の名。
-    pub fn actor(&self) -> &str {
-        use std::ops::Deref;
-        self.actor.deref()
-    }
-}
-impl crate::constrained::Constrained for crate::input::SetCompanyOwnersInput {
-    type Unconstrained = crate::input::set_company_owners_input_internal::Builder;
-}
-impl SetCompanyOwnersInput {
-    /// Creates a new builder-style object to manufacture [`SetCompanyOwnersInput`](crate::input::SetCompanyOwnersInput).
-    pub fn builder() -> crate::input::set_company_owners_input::Builder {
-        crate::input::set_company_owners_input::Builder::default()
+impl GetAllowedOwnersInput {
+    /// Creates a new builder-style object to manufacture [`GetAllowedOwnersInput`](crate::input::GetAllowedOwnersInput).
+    pub fn builder() -> crate::input::get_allowed_owners_input::Builder {
+        crate::input::get_allowed_owners_input::Builder::default()
     }
 }
 
@@ -3607,7 +3575,7 @@ pub(crate) mod check_outbound_input_internal {
             self.repo = input.map(|v| v.into());
             self
         }
-        /// owner に依らず外へ出る的（gist）。true なら、いつも当てる。
+        /// owner に依らず外へ出る的（gist）。true なら、いつも当てる（`repo` が無い時も当てる）。
         pub(crate) fn set_gist(mut self, input: Option<impl ::std::convert::Into<bool>>) -> Self {
             self.gist = input.map(|v| v.into());
             self
@@ -3824,7 +3792,7 @@ pub mod check_outbound_input {
             self.repo = input;
             self
         }
-        /// owner に依らず外へ出る的（gist）。true なら、いつも当てる。
+        /// owner に依らず外へ出る的（gist）。true なら、いつも当てる（`repo` が無い時も当てる）。
         pub fn gist(mut self, input: ::std::option::Option<bool>) -> Self {
             self.gist = input;
             self
@@ -3847,419 +3815,45 @@ pub mod check_outbound_input {
         }
     }
 }
-/// See [`GetCompanyOwnersInput`](crate::input::GetCompanyOwnersInput).
-pub(crate) mod get_company_owners_input_internal {
+/// See [`GetAllowedOwnersInput`](crate::input::GetAllowedOwnersInput).
+pub(crate) mod get_allowed_owners_input_internal {
 
-    impl ::std::convert::From<Builder> for crate::input::GetCompanyOwnersInput {
+    impl ::std::convert::From<Builder> for crate::input::GetAllowedOwnersInput {
         fn from(builder: Builder) -> Self {
             builder.build()
         }
     }
-    /// A builder for [`GetCompanyOwnersInput`](crate::input::GetCompanyOwnersInput).
+    /// A builder for [`GetAllowedOwnersInput`](crate::input::GetAllowedOwnersInput).
     #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
     pub(crate) struct Builder {}
     impl Builder {
-        /// Consumes the builder and constructs a [`GetCompanyOwnersInput`](crate::input::GetCompanyOwnersInput).
-        pub fn build(self) -> crate::input::GetCompanyOwnersInput {
+        /// Consumes the builder and constructs a [`GetAllowedOwnersInput`](crate::input::GetAllowedOwnersInput).
+        pub fn build(self) -> crate::input::GetAllowedOwnersInput {
             self.build_enforcing_all_constraints()
         }
-        fn build_enforcing_all_constraints(self) -> crate::input::GetCompanyOwnersInput {
-            crate::input::GetCompanyOwnersInput {}
+        fn build_enforcing_all_constraints(self) -> crate::input::GetAllowedOwnersInput {
+            crate::input::GetAllowedOwnersInput {}
         }
     }
 }
-/// See [`GetCompanyOwnersInput`](crate::input::GetCompanyOwnersInput).
-pub mod get_company_owners_input {
+/// See [`GetAllowedOwnersInput`](crate::input::GetAllowedOwnersInput).
+pub mod get_allowed_owners_input {
 
-    impl ::std::convert::From<Builder> for crate::input::GetCompanyOwnersInput {
+    impl ::std::convert::From<Builder> for crate::input::GetAllowedOwnersInput {
         fn from(builder: Builder) -> Self {
             builder.build()
         }
     }
-    /// A builder for [`GetCompanyOwnersInput`](crate::input::GetCompanyOwnersInput).
+    /// A builder for [`GetAllowedOwnersInput`](crate::input::GetAllowedOwnersInput).
     #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
     pub struct Builder {}
     impl Builder {
-        /// Consumes the builder and constructs a [`GetCompanyOwnersInput`](crate::input::GetCompanyOwnersInput).
-        pub fn build(self) -> crate::input::GetCompanyOwnersInput {
+        /// Consumes the builder and constructs a [`GetAllowedOwnersInput`](crate::input::GetAllowedOwnersInput).
+        pub fn build(self) -> crate::input::GetAllowedOwnersInput {
             self.build_enforcing_required_and_enum_traits()
         }
-        fn build_enforcing_required_and_enum_traits(self) -> crate::input::GetCompanyOwnersInput {
-            crate::input::GetCompanyOwnersInput {}
-        }
-    }
-}
-/// See [`SetCompanyOwnersInput`](crate::input::SetCompanyOwnersInput).
-pub(crate) mod set_company_owners_input_internal {
-
-    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
-    /// Holds one variant for each of the ways the builder can fail.
-    #[non_exhaustive]
-    #[allow(clippy::enum_variant_names)]
-    pub(crate) enum ConstraintViolation {
-        /// `owners` was not provided but it is required when building `SetCompanyOwnersInput`.
-        MissingOwners,
-        /// Constraint violation occurred building member `owners` when building `SetCompanyOwnersInput`.
-        #[doc(hidden)]
-        Owners(
-            crate::input::set_company_owners_input_internal::owners_internal::ConstraintViolation,
-        ),
-        /// `actor` was not provided but it is required when building `SetCompanyOwnersInput`.
-        MissingActor,
-        /// Constraint violation occurred building member `actor` when building `SetCompanyOwnersInput`.
-        #[doc(hidden)]
-        Actor(crate::model::actor_internal::ConstraintViolation),
-    }
-    impl ::std::fmt::Display for ConstraintViolation {
-        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            match self {
-                ConstraintViolation::MissingOwners => write!(f, "`owners` was not provided but it is required when building `SetCompanyOwnersInput`"),
-                ConstraintViolation::Owners(_) => write!(f, "constraint violation occurred building member `owners` when building `SetCompanyOwnersInput`"),
-                ConstraintViolation::MissingActor => write!(f, "`actor` was not provided but it is required when building `SetCompanyOwnersInput`"),
-                ConstraintViolation::Actor(_) => write!(f, "constraint violation occurred building member `actor` when building `SetCompanyOwnersInput`"),
-            }
-        }
-    }
-    impl ::std::error::Error for ConstraintViolation {}
-    impl ConstraintViolation {
-        pub(crate) fn as_validation_exception_field(
-            self,
-            path: ::std::string::String,
-        ) -> crate::model::ValidationExceptionField {
-            match self {
-            ConstraintViolation::MissingOwners => crate::model::ValidationExceptionField {
-                                                message: format!("Value at '{}/owners' failed to satisfy constraint: Member must not be null", path),
-                                                path: path + "/owners",
-                                            },
-            ConstraintViolation::Owners(inner) => inner.as_validation_exception_field(path + "/owners"),
-            ConstraintViolation::MissingActor => crate::model::ValidationExceptionField {
-                                                message: format!("Value at '{}/actor' failed to satisfy constraint: Member must not be null", path),
-                                                path: path + "/actor",
-                                            },
-            ConstraintViolation::Actor(inner) => inner.as_validation_exception_field(path + "/actor"),
-        }
-        }
-    }
-    impl ::std::convert::From<ConstraintViolation>
-        for ::aws_smithy_http_server::protocol::rest_json_1::rejection::RequestRejection
-    {
-        fn from(constraint_violation: ConstraintViolation) -> Self {
-            let first_validation_exception_field =
-                constraint_violation.as_validation_exception_field("".to_owned());
-            let validation_exception = crate::error::ValidationException {
-                message: format!(
-                    "1 validation error detected. {}",
-                    &first_validation_exception_field.message
-                ),
-                field_list: Some(vec![first_validation_exception_field]),
-            };
-            Self::ConstraintViolation(
-                                crate::protocol_serde::shape_validation_exception::ser_validation_exception_error(&validation_exception)
-                                    .expect("validation exceptions should never fail to serialize; please file a bug report under https://github.com/smithy-lang/smithy-rs/issues")
-                            )
-        }
-    }
-    impl ::std::convert::From<Builder>
-        for crate::constrained::MaybeConstrained<crate::input::SetCompanyOwnersInput>
-    {
-        fn from(builder: Builder) -> Self {
-            Self::Unconstrained(builder)
-        }
-    }
-    impl ::std::convert::TryFrom<Builder> for crate::input::SetCompanyOwnersInput {
-        type Error = ConstraintViolation;
-
-        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
-            builder.build()
-        }
-    }
-    /// A builder for [`SetCompanyOwnersInput`](crate::input::SetCompanyOwnersInput).
-    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
-    pub(crate) struct Builder {
-        pub(crate) owners: ::std::option::Option<
-            crate::constrained::MaybeConstrained<
-                crate::input::set_company_owners_input_internal::Owners,
-            >,
-        >,
-        pub(crate) actor:
-            ::std::option::Option<crate::constrained::MaybeConstrained<crate::model::Actor>>,
-    }
-    impl Builder {
-        #[allow(missing_docs)] // documentation missing in model
-        pub(crate) fn set_owners(
-            mut self,
-            input: impl ::std::convert::Into<
-                crate::constrained::MaybeConstrained<
-                    crate::input::set_company_owners_input_internal::Owners,
-                >,
-            >,
-        ) -> Self {
-            self.owners = Some(input.into());
-            self
-        }
-        /// 書いた人の名。
-        pub(crate) fn set_actor(
-            mut self,
-            input: impl ::std::convert::Into<crate::constrained::MaybeConstrained<crate::model::Actor>>,
-        ) -> Self {
-            self.actor = Some(input.into());
-            self
-        }
-        /// Consumes the builder and constructs a [`SetCompanyOwnersInput`](crate::input::SetCompanyOwnersInput).
-        ///
-        /// The builder fails to construct a [`SetCompanyOwnersInput`](crate::input::SetCompanyOwnersInput) if a [`ConstraintViolation`] occurs.
-        ///
-        /// If the builder fails, it will return the _first_ encountered [`ConstraintViolation`].
-        pub fn build(self) -> Result<crate::input::SetCompanyOwnersInput, ConstraintViolation> {
-            self.build_enforcing_all_constraints()
-        }
-        fn build_enforcing_all_constraints(
-            self,
-        ) -> Result<crate::input::SetCompanyOwnersInput, ConstraintViolation> {
-            Ok(crate::input::SetCompanyOwnersInput {
-                owners: self
-                    .owners
-                    .map(|v| match v {
-                        crate::constrained::MaybeConstrained::Constrained(x) => Ok(x),
-                        crate::constrained::MaybeConstrained::Unconstrained(x) => x.try_into(),
-                    })
-                    .map(|res| res.map_err(ConstraintViolation::Owners))
-                    .transpose()?
-                    .map(|v: crate::input::set_company_owners_input_internal::Owners| v.into())
-                    .ok_or(ConstraintViolation::MissingOwners)?,
-                actor: self
-                    .actor
-                    .map(|v| match v {
-                        crate::constrained::MaybeConstrained::Constrained(x) => Ok(x),
-                        crate::constrained::MaybeConstrained::Unconstrained(x) => x.try_into(),
-                    })
-                    .map(|res| res.map_err(ConstraintViolation::Actor))
-                    .transpose()?
-                    .map(|v: crate::model::Actor| v.into())
-                    .ok_or(ConstraintViolation::MissingActor)?,
-            })
-        }
-    }
-    #[allow(missing_docs)] // documentation missing in model
-    ///
-    /// This is a constrained type because its corresponding modeled Smithy shape has one or more
-    /// [constraint traits]. Use [`Owners::try_from`] to construct values of this type.
-    ///
-    /// [constraint traits]: https://smithy.io/2.0/spec/constraint-traits.html
-    ///
-    #[derive(
-        ::std::clone::Clone,
-        ::std::cmp::Eq,
-        ::std::cmp::PartialEq,
-        ::std::fmt::Debug,
-        ::std::hash::Hash,
-    )]
-    pub(crate) struct Owners(pub(crate) ::std::vec::Vec<crate::model::OwnerName>);
-    impl Owners {
-        /// Consumes the value, returning the underlying [`::std::vec::Vec<crate::model::OwnerName>`].
-        pub fn into_inner(self) -> ::std::vec::Vec<crate::model::OwnerName> {
-            self.0
-        }
-
-        fn check_length(
-            length: usize,
-        ) -> ::std::result::Result<
-            (),
-            crate::input::set_company_owners_input_internal::owners_internal::ConstraintViolation,
-        > {
-            if length <= 100 {
-                Ok(())
-            } else {
-                Err(crate::input::set_company_owners_input_internal::owners_internal::ConstraintViolation::Length(length))
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<::std::vec::Vec<crate::model::OwnerName>> for Owners {
-        type Error =
-            crate::input::set_company_owners_input_internal::owners_internal::ConstraintViolation;
-
-        /// Constructs a `Owners` from an [`::std::vec::Vec<crate::model::OwnerName>`], failing when the provided value does not satisfy the modeled constraints.
-        fn try_from(
-            value: ::std::vec::Vec<crate::model::OwnerName>,
-        ) -> ::std::result::Result<Self, Self::Error> {
-            Self::check_length(value.len())?;
-
-            Ok(Self(value))
-        }
-    }
-
-    impl ::std::convert::From<Owners> for ::std::vec::Vec<crate::model::OwnerName> {
-        fn from(value: Owners) -> Self {
-            value.into_inner()
-        }
-    }
-    impl ::std::convert::From<Owners> for ::std::vec::Vec<::std::string::String> {
-        fn from(value: Owners) -> Self {
-            value.into_inner().into_iter().map(|v| v.into()).collect()
-        }
-    }
-    impl crate::constrained::Constrained for Owners {
-        type Unconstrained = crate::input::set_company_owners_input_internal::builder_internal::set_company_owners_input_owners_unconstrained::SetCompanyOwnersInputOwnersUnconstrained;
-    }
-
-    pub(crate) mod builder_internal {
-
-        pub(crate) mod set_company_owners_input_owners_unconstrained {
-
-            #[derive(Debug, Clone)]
-            pub(crate) struct SetCompanyOwnersInputOwnersUnconstrained(
-                pub(crate) std::vec::Vec<::std::string::String>,
-            );
-
-            impl From<SetCompanyOwnersInputOwnersUnconstrained>
-                for crate::constrained::MaybeConstrained<
-                    crate::input::set_company_owners_input_internal::Owners,
-                >
-            {
-                fn from(value: SetCompanyOwnersInputOwnersUnconstrained) -> Self {
-                    Self::Unconstrained(value)
-                }
-            }
-            impl std::convert::TryFrom<SetCompanyOwnersInputOwnersUnconstrained>
-                for crate::input::set_company_owners_input_internal::Owners
-            {
-                type Error = crate::input::set_company_owners_input_internal::owners_internal::ConstraintViolation;
-                fn try_from(
-                    value: SetCompanyOwnersInputOwnersUnconstrained,
-                ) -> std::result::Result<Self, Self::Error> {
-                    let res: ::std::result::Result<
-                        ::std::vec::Vec<crate::model::OwnerName>,
-                        (
-                            usize,
-                            crate::model::owner_name_internal::ConstraintViolation,
-                        ),
-                    > = value
-                        .0
-                        .into_iter()
-                        .enumerate()
-                        .map(|(idx, inner)| {
-                            inner
-                                .try_into()
-                                .map_err(|inner_violation| (idx, inner_violation))
-                        })
-                        .collect();
-                    let inner = res.map_err(|(idx, inner_violation)| {
-                        Self::Error::Member(idx, inner_violation)
-                    })?;
-                    Self::try_from(inner)
-                }
-            }
-        }
-    }
-    pub(crate) mod owners_internal {
-
-        #[allow(clippy::enum_variant_names)]
-        #[derive(Debug, PartialEq)]
-        pub(crate) enum ConstraintViolation {
-            /// Constraint violation error when the list doesn't have the required length
-            Length(usize),
-            /// Constraint violation error when an element doesn't satisfy its own constraints.
-            /// The first component of the tuple is the index in the collection where the
-            /// first constraint violation was found.
-            #[doc(hidden)]
-            Member(
-                usize,
-                crate::model::owner_name_internal::ConstraintViolation,
-            ),
-        }
-
-        impl ::std::fmt::Display for ConstraintViolation {
-            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                let message = match self {
-                    Self::Length(length) => {
-                        format!("Value with length {} provided for 'dev.localissues.synthetic#SetCompanyOwnersInputOwners' failed to satisfy constraint: Member must have length less than or equal to 100", length)
-                    }
-                    Self::Member(index, failing_member) => format!(
-                        "Value at index {index} failed to satisfy constraint. {}",
-                        failing_member
-                    ),
-                };
-                write!(f, "{message}")
-            }
-        }
-
-        impl ::std::error::Error for ConstraintViolation {}
-        impl ConstraintViolation {
-            pub(crate) fn as_validation_exception_field(
-                self,
-                path: ::std::string::String,
-            ) -> crate::model::ValidationExceptionField {
-                match self {
-                            Self::Length(length) => crate::model::ValidationExceptionField {
-                                    message: format!("Value with length {} at '{}' failed to satisfy constraint: Member must have length less than or equal to 100", length, &path),
-                                    path,
-                                },
-        Self::Member(index, member_constraint_violation) =>
-                            member_constraint_violation.as_validation_exception_field(path + "/" + &index.to_string())
-                        }
-            }
-        }
-    }
-}
-/// See [`SetCompanyOwnersInput`](crate::input::SetCompanyOwnersInput).
-pub mod set_company_owners_input {
-
-    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
-    /// Holds one variant for each of the ways the builder can fail.
-    #[allow(clippy::enum_variant_names)]
-    pub enum ConstraintViolation {
-        /// `owners` was not provided but it is required when building `SetCompanyOwnersInput`.
-        MissingOwners,
-        /// `actor` was not provided but it is required when building `SetCompanyOwnersInput`.
-        MissingActor,
-    }
-    impl ::std::fmt::Display for ConstraintViolation {
-        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            match self {
-                ConstraintViolation::MissingOwners => write!(f, "`owners` was not provided but it is required when building `SetCompanyOwnersInput`"),
-                ConstraintViolation::MissingActor => write!(f, "`actor` was not provided but it is required when building `SetCompanyOwnersInput`"),
-            }
-        }
-    }
-    impl ::std::error::Error for ConstraintViolation {}
-    impl ::std::convert::TryFrom<Builder> for crate::input::SetCompanyOwnersInput {
-        type Error = ConstraintViolation;
-
-        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
-            builder.build()
-        }
-    }
-    /// A builder for [`SetCompanyOwnersInput`](crate::input::SetCompanyOwnersInput).
-    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
-    pub struct Builder {
-        pub(crate) owners: ::std::option::Option<::std::vec::Vec<::std::string::String>>,
-        pub(crate) actor: ::std::option::Option<::std::string::String>,
-    }
-    impl Builder {
-        #[allow(missing_docs)] // documentation missing in model
-        pub fn owners(mut self, input: ::std::vec::Vec<::std::string::String>) -> Self {
-            self.owners = Some(input);
-            self
-        }
-        /// 書いた人の名。
-        pub fn actor(mut self, input: ::std::string::String) -> Self {
-            self.actor = Some(input);
-            self
-        }
-        /// Consumes the builder and constructs a [`SetCompanyOwnersInput`](crate::input::SetCompanyOwnersInput).
-        ///
-        /// The builder fails to construct a [`SetCompanyOwnersInput`](crate::input::SetCompanyOwnersInput) if you do not provide a value for all non-`Option`al members.
-        ///
-        pub fn build(self) -> Result<crate::input::SetCompanyOwnersInput, ConstraintViolation> {
-            self.build_enforcing_required_and_enum_traits()
-        }
-        fn build_enforcing_required_and_enum_traits(
-            self,
-        ) -> Result<crate::input::SetCompanyOwnersInput, ConstraintViolation> {
-            Ok(crate::input::SetCompanyOwnersInput {
-                owners: self.owners.ok_or(ConstraintViolation::MissingOwners)?,
-                actor: self.actor.ok_or(ConstraintViolation::MissingActor)?,
-            })
+        fn build_enforcing_required_and_enum_traits(self) -> crate::input::GetAllowedOwnersInput {
+            crate::input::GetAllowedOwnersInput {}
         }
     }
 }

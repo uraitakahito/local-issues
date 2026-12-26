@@ -13,7 +13,7 @@ source_dir=${2:-$(dirname "$here")}
 
 # 決まり。名前や設定を変える時は、ここと ci/image-contents.txt を一緒に直す。
 BIN=local-issues-server
-WANT_ENV='["LOCAL_ISSUES_DB=/data/local-issues.db","LOCAL_ISSUES_LISTEN=0.0.0.0:8080"]'
+WANT_ENV='["LOCAL_ISSUES_ADMIN_SOCKET=/run/local-issues/admin.sock","LOCAL_ISSUES_DB=/data/local-issues.db","LOCAL_ISSUES_LISTEN=0.0.0.0:8080"]'
 DEFAULT_PATH='PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
 WANT_LAYERS=3
 

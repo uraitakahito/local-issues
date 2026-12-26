@@ -2890,19 +2890,6 @@ pub(crate) mod owner_name_internal {
     }
 
     impl ::std::error::Error for ConstraintViolation {}
-    impl ConstraintViolation {
-        pub(crate) fn as_validation_exception_field(
-            self,
-            path: ::std::string::String,
-        ) -> crate::model::ValidationExceptionField {
-            match self {
-                            Self::Length(length) => crate::model::ValidationExceptionField {
-                            message: format!("Value with length {} at '{}' failed to satisfy constraint: Member must have length between 1 and 39, inclusive", length, &path),
-                            path,
-                        },
-                        }
-        }
-    }
 }
 /// See [`Link`](crate::model::Link).
 pub mod link {
