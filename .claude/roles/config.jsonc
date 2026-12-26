@@ -34,8 +34,20 @@
         "run": ["ci/test-check-image-absent.sh"],
       },
       {
+        "name": "check-docs-version",
+        "run": ["ci/check-docs-version.sh"],
+      },
+      {
         "name": "test-check-docs-version",
         "run": ["ci/test-check-docs-version.sh"],
+      },
+      {
+        "name": "docs-redoc",
+        "run": ["ci/docs-redoc.sh", "--check"],
+      },
+      {
+        "name": "test-docs-api-check",
+        "run": ["ci/test-docs-api-check.sh"],
       },
       {
         "name": "docs-build",

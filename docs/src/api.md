@@ -31,7 +31,10 @@ local-issues の API は、Smithy の定義（[`model/model/local-issues.smithy`
 - **書いた人**: 書く操作の `actor`。local-issues は名を確かめない。上げる・下げる・会社の owner を書くのを CEO だけに許すのは、roster の見分け。
 - **外へ出す字の当て**: 的が会社の owner の repo か gist の時だけ当てる。当たるのは `local-<数>`（大文字・小文字を問わない）と、8 字以上の課題の題。字は本文で受け、記録にも DB にも残さず、答えも当たった番号だけを返す。
 - **誤り**: header `X-Amzn-Errortype` に型の名（`ValidationException`・`NotFound`・`Forbidden`・`PayloadTooLarge`・`InternalError`・`Unavailable`）、本文に `{"message": …}`。
-- **書く操作の 503**: 5 秒の時間切れで返す 503 `Unavailable` は、待つのをやめただけで、書き込みは終わりまで走る（transaction の途中では捨てない）。書けたか分からないので、送り直す前に読んで確かめる。とくに `CreateIssue` は、そのまま送り直すと同じ課題が 2 つできうる（`ListIssues` で、送った題の課題が在るかを見てから送り直す）。ほかの書く操作は、同じ物を送り直しても同じ形になる。
+- **書く操作の 503**: 5 秒の時間切れで返す 503 `Unavailable` は、待つのをやめただけで、書き込みは終わりまで走る（transaction の途中では捨てない）。書けたか分からないので、送り直す前に読んで確かめる。`Unavailable` は定義で `@retryable` なので、Smithy の client は自分から送り直すことがある（呼ぶ側は、書く操作の送り直しを切るか、次の形を前に置く）。
+  - `CreateIssue`: 送り直すと、同じ課題が 2 つできうる。`ListIssues` で、送った題の課題が在るかを見てから送り直す。
+  - `UnlinkIssue`: 1 度目で外れていれば、2 度目は 404 `NotFound`。送り直した後の 404 は「外れている」と読む。
+  - ほかの書く操作（`UpdateIssue`・`LinkIssue`・`RaiseIssue`・`LowerIssue`・`PutExternalRef`・`SetCompanyOwners`）は、同じ物を送り直しても同じ形になる（変えた時刻・写した時刻は新しくなることがある）。
 - **守り**: `Host` が 127.0.0.1・localhost でない要求と、`Origin` の付いた書く要求は 403。本文は 4 MiB まで、5 秒で答えられなければ 503。
 
 ## 外へつながない

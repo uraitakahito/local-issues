@@ -6,6 +6,7 @@
 
 - [動かす](run.md)
 - [API の決まり](api.md)
+- [API](api-reference/index.md)
 
 # 作る
 
