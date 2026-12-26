@@ -3,9 +3,171 @@
   "info": {
     "title": "local-issues",
     "version": "2026-12-26",
-    "description": "CEO と AI だけが使う、手元の課題の置き場のサーバー。\n\n- URL は `http://127.0.0.1:8811/`。\n- 受けるのは、`Host` が 127.0.0.1・localhost の要求だけ。`Origin` の付いた書く要求も断る（どちらも 403）。\n- 本文を読めない時は、どの操作も 400（型は `SerializationException`）。\n- 本文は 4 MiB まで（413）。5 秒で答えられなければ 503。\n- 誤りの答えは、header `X-Amzn-Errortype` に型の名、本文に `{\"message\": …}`。"
+    "description": "CEO と AI だけが使う、手元の課題の置き場のサーバー。\n\n- URL は `http://127.0.0.1:8811/`。\n- 受けるのは、`Host` が 127.0.0.1・localhost の要求だけ。`Origin` の付いた書く要求も断る（どちらも 403）。\n- 本文を読めない時は、どの操作も 400（型は `SerializationException`）。\n- 本文は 4 MiB まで（413）。5 秒で答えられなければ 503。\n- 誤りの答えは、header `X-Amzn-Errortype` に型の名、本文に `{\"message\": …}`。\n- 課題の番号は `local-<数>`。受ける時は大文字・小文字を問わず、返す時はいつも小文字。\n- 書く操作の `actor` は、書いた人の名（roster が送る CEO・メンバーのセッションの名）。local-issues は名を確かめない\n  （CEO だけに許す操作の見分けは roster がする）。\n- local-issues は外（Jira・GitHub）へつながらない。外の課題の写しは roster が読んで送る（`PutExternalRef`）。"
   },
   "paths": {
+    "/check-outbound": {
+      "post": {
+        "description": "外へ出す字が、ローカルの課題を写していないかを当てる（roster の guard と push が呼ぶ）。\n\n- 当てるのは、的が会社の owner の repo（`repo` の owner が `SetCompanyOwners` の一覧に在る）か、`gist: true` の時だけ。\n  ほかの的では当てず、`checked` が false。\n- 当たる物: 字の中の `local-<数>`（大文字・小文字を問わない。在る課題かは問わない）と、8 字以上の課題の題（大文字・小文字を問わない）。\n- 字は本文で受け、記録にも DB にも残さない。答えも字を返さず、当たった課題の番号だけを返す。",
+        "operationId": "CheckOutbound",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckOutboundRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "CheckOutbound 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckOutboundResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "外へ出す字の当て"
+        ]
+      }
+    },
+    "/external-refs": {
+      "put": {
+        "description": "roster が読んだ外の課題の写しを入れる（在れば書き替える）。受けるのは Key・URL・題・状態だけ。\n道具は Key の形で決まり、GitHub の Key は小文字に寄せる。URL は `https://` で始まる物だけ。",
+        "operationId": "PutExternalRef",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutExternalRefRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "PutExternalRef 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PutExternalRefResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "外の課題の写し"
+        ]
+      }
+    },
     "/healthz": {
       "get": {
         "description": "動いているかと、local-issues の今の時刻。",
@@ -66,10 +228,1108 @@
           "動いているか"
         ]
       }
+    },
+    "/issues": {
+      "get": {
+        "description": "課題の一覧（本文は無い）。\n\n- 並び: 上げた印のある課題を、上げた時刻の新しい順に頭へ。その後に残りを作った順（番号の小さい順）。読む側は並べ替えない。\n- 絞り: `status`（状態）・`linkedTo`（その相手に結んだ課題。外の課題から、結んだローカルの課題を引く）。\n- `nextToken` は、同じ絞りの前の答えの物を渡す（読めなければ 400）。",
+        "operationId": "ListIssues",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "課題の状態: `todo`（未着手）・`in_progress`（進行中）・`waiting`（待ち）・`done`（済み）。",
+            "schema": {
+              "type": "string",
+              "pattern": "^(todo|in_progress|waiting|done)$",
+              "description": "課題の状態: `todo`（未着手）・`in_progress`（進行中）・`waiting`（待ち）・`done`（済み）。"
+            }
+          },
+          {
+            "name": "linkedTo",
+            "in": "query",
+            "description": "結ぶ相手の Key: 別のローカルの課題（`local-3`）・roster の課題（`t-abcd`）・Jira の課題（`ABC-12`）・\nGitHub の Issue か PR（`owner/repo#12`。owner と repo は小文字に寄せて持つ）。形は server が読む（違えば 400）。",
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1,
+              "description": "結ぶ相手の Key: 別のローカルの課題（`local-3`）・roster の課題（`t-abcd`）・Jira の課題（`ABC-12`）・\nGitHub の Issue か PR（`owner/repo#12`。owner と repo は小文字に寄せて持つ）。形は server が読む（違えば 400）。"
+            }
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "description": "1 ページの数（1〜100。既定 50）。",
+            "schema": {
+              "type": "number",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "1 ページの数（1〜100。既定 50）。"
+            }
+          },
+          {
+            "name": "nextToken",
+            "in": "query",
+            "description": "次のページの印（前の答えの物をそのまま渡す。形は決めない）。",
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1,
+              "description": "次のページの印（前の答えの物をそのまま渡す。形は決めない）。"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ListIssues 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListIssuesResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "課題"
+        ]
+      },
+      "post": {
+        "description": "課題を 1 つ足す。番号は server が採る（同時に足しても重ならない。消した番号も使い直さない）。",
+        "operationId": "CreateIssue",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIssueRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "CreateIssue 201 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateIssueResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "課題"
+        ]
+      }
+    },
+    "/issues/{key}": {
+      "get": {
+        "description": "課題を 1 つ読む（本文・結び・結んだ外の課題の写しつき）。",
+        "operationId": "GetIssue",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "description": "課題の番号（`local-12`）。受ける時は大文字・小文字を問わない。",
+            "schema": {
+              "type": "string",
+              "pattern": "^[Ll][Oo][Cc][Aa][Ll]-[1-9][0-9]{0,15}$",
+              "description": "課題の番号（`local-12`）。受ける時は大文字・小文字を問わない。"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "GetIssue 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetIssueResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NotFound 404 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "課題"
+        ]
+      },
+      "patch": {
+        "description": "課題の題・本文・状態・待ちを変える。送った欄だけを変える（1 つも無ければ 400）。\n待ちを外すのは `clearExpectedWait: true`（`expectedWait` と一緒に送ると 400）。",
+        "operationId": "UpdateIssue",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateIssueRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "description": "課題の番号（`local-12`）。受ける時は大文字・小文字を問わない。",
+            "schema": {
+              "type": "string",
+              "pattern": "^[Ll][Oo][Cc][Aa][Ll]-[1-9][0-9]{0,15}$",
+              "description": "課題の番号（`local-12`）。受ける時は大文字・小文字を問わない。"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "UpdateIssue 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateIssueResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NotFound 404 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "課題"
+        ]
+      }
+    },
+    "/issues/{key}/links": {
+      "put": {
+        "description": "課題を相手に結ぶ（同じ相手・同じ種類の結びが在れば、そのまま返す）。相手がローカルの課題なら、在る課題だけ（自分は結べない）。",
+        "operationId": "LinkIssue",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkIssueRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "description": "課題の番号（`local-12`）。受ける時は大文字・小文字を問わない。",
+            "schema": {
+              "type": "string",
+              "pattern": "^[Ll][Oo][Cc][Aa][Ll]-[1-9][0-9]{0,15}$",
+              "description": "課題の番号（`local-12`）。受ける時は大文字・小文字を問わない。"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "LinkIssue 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkIssueResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NotFound 404 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "結び"
+        ]
+      }
+    },
+    "/issues/{key}/lower": {
+      "post": {
+        "description": "上げた印を外す（無ければ、そのまま返す）。",
+        "operationId": "LowerIssue",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LowerIssueRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "description": "課題の番号（`local-12`）。受ける時は大文字・小文字を問わない。",
+            "schema": {
+              "type": "string",
+              "pattern": "^[Ll][Oo][Cc][Aa][Ll]-[1-9][0-9]{0,15}$",
+              "description": "課題の番号（`local-12`）。受ける時は大文字・小文字を問わない。"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "LowerIssue 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LowerIssueResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NotFound 404 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "上げた印"
+        ]
+      }
+    },
+    "/issues/{key}/raise": {
+      "post": {
+        "description": "上げた印を付ける（CEO が、先に始める物として指した。付いていれば、時刻・誰・言葉を新しくする）。\nCEO だけに許すのは roster の見分け（local-issues は誰かを確かめない）。",
+        "operationId": "RaiseIssue",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RaiseIssueRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "description": "課題の番号（`local-12`）。受ける時は大文字・小文字を問わない。",
+            "schema": {
+              "type": "string",
+              "pattern": "^[Ll][Oo][Cc][Aa][Ll]-[1-9][0-9]{0,15}$",
+              "description": "課題の番号（`local-12`）。受ける時は大文字・小文字を問わない。"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "RaiseIssue 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RaiseIssueResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NotFound 404 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "上げた印"
+        ]
+      }
+    },
+    "/issues/{key}/unlink": {
+      "post": {
+        "description": "結びを外す（無ければ 404）。",
+        "operationId": "UnlinkIssue",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnlinkIssueRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "description": "課題の番号（`local-12`）。受ける時は大文字・小文字を問わない。",
+            "schema": {
+              "type": "string",
+              "pattern": "^[Ll][Oo][Cc][Aa][Ll]-[1-9][0-9]{0,15}$",
+              "description": "課題の番号（`local-12`）。受ける時は大文字・小文字を問わない。"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "UnlinkIssue 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnlinkIssueResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NotFound 404 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "結び"
+        ]
+      }
+    },
+    "/settings/company-owners": {
+      "get": {
+        "description": "会社の GitHub の owner の一覧を読む（小文字・名の順）。",
+        "operationId": "GetCompanyOwners",
+        "responses": {
+          "200": {
+            "description": "GetCompanyOwners 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetCompanyOwnersResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "設定"
+        ]
+      },
+      "put": {
+        "description": "会社の GitHub の owner の一覧を書き替える（小文字に寄せ、重なりを除く。100 まで）。\nCEO だけに許すのは roster の見分け。名は repo にも記録にも残さない。",
+        "operationId": "SetCompanyOwners",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCompanyOwnersRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "SetCompanyOwners 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetCompanyOwnersResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "設定"
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "CheckOutboundRequestContent": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "外へ出す字（commit の文・PR の本文・コメントなど）。"
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,39}/[A-Za-z0-9._-]{1,100}$",
+            "description": "的の repo（`owner/repo`。大文字・小文字を問わない）。"
+          },
+          "gist": {
+            "type": "boolean",
+            "description": "owner に依らず外へ出る的（gist）。true なら、いつも当てる。"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "CheckOutboundResponseContent": {
+        "type": "object",
+        "properties": {
+          "checked": {
+            "type": "boolean",
+            "description": "当てたか（的が会社の owner か gist の時）。"
+          },
+          "ownersSet": {
+            "type": "boolean",
+            "description": "会社の owner の一覧が 1 つ以上在るか（空なら、gist のほかは当てない）。"
+          },
+          "matches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutboundMatch"
+            },
+            "description": "当たった物（番号の順）。当てなかった時は空。"
+          }
+        },
+        "required": [
+          "checked",
+          "matches",
+          "ownersSet"
+        ]
+      },
+      "CreateIssueRequestContent": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "description": "課題の題。前後の空白だけの題は受けない（400）。"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 100000,
+            "description": "課題の本文（Markdown の字。local-issues は読まない）。"
+          },
+          "status": {
+            "type": "string",
+            "pattern": "^(todo|in_progress|waiting|done)$",
+            "description": "状態（既定は `todo`）。"
+          },
+          "expectedWait": {
+            "$ref": "#/components/schemas/ExpectedWait"
+          },
+          "actor": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "description": "書いた人の名。"
+          }
+        },
+        "required": [
+          "actor",
+          "title"
+        ]
+      },
+      "CreateIssueResponseContent": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/components/schemas/Issue"
+          }
+        },
+        "required": [
+          "issue"
+        ]
+      },
+      "ExpectedWait": {
+        "type": "object",
+        "description": "待ちの長さと種類（先回りして片付けられる課題の、待つ物）。",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "pattern": "^(build|deploy)$",
+            "description": "待つ物: `build`（compile・image の build）か `deploy`（置く・起こし直す）。"
+          },
+          "minutes": {
+            "type": "number",
+            "maximum": 1440,
+            "minimum": 1,
+            "description": "待つ長さの見込み（分。1〜1440）。"
+          }
+        },
+        "required": [
+          "kind",
+          "minutes"
+        ]
+      },
+      "ExternalRef": {
+        "type": "object",
+        "description": "外の課題の写し（Key・URL・題・状態だけ。本文・コメントは持たない）。",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Key（GitHub は小文字に寄せた形）。"
+          },
+          "tool": {
+            "type": "string",
+            "description": "道具: `jira` か `github`（Key の形で決まる）。"
+          },
+          "url": {
+            "type": "string",
+            "description": "外の課題の URL（`https://`）。"
+          },
+          "title": {
+            "type": "string",
+            "description": "外の課題の題（写した時の物）。"
+          },
+          "state": {
+            "type": "string",
+            "description": "外の道具の状態の字（そのまま）。"
+          },
+          "copiedAt": {
+            "type": "string",
+            "description": "写した時刻。",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "copiedAt",
+          "key",
+          "state",
+          "title",
+          "tool",
+          "url"
+        ]
+      },
       "ForbiddenResponseContent": {
         "type": "object",
         "description": "受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。",
@@ -80,6 +1340,23 @@
         },
         "required": [
           "message"
+        ]
+      },
+      "GetCompanyOwnersResponseContent": {
+        "type": "object",
+        "properties": {
+          "owners": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 39,
+              "minLength": 1,
+              "description": "GitHub の owner の名（英数字と `-`・`_`。39 字まで）。形は server も読む。"
+            }
+          }
+        },
+        "required": [
+          "owners"
         ]
       },
       "GetHealthResponseContent": {
@@ -105,6 +1382,17 @@
           "version"
         ]
       },
+      "GetIssueResponseContent": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/components/schemas/Issue"
+          }
+        },
+        "required": [
+          "issue"
+        ]
+      },
       "InternalErrorResponseContent": {
         "type": "object",
         "description": "server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。",
@@ -115,6 +1403,263 @@
         },
         "required": [
           "message"
+        ]
+      },
+      "Issue": {
+        "type": "object",
+        "description": "課題 1 つ（本文つき）。",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "番号（`local-12`。いつも小文字）。"
+          },
+          "title": {
+            "type": "string",
+            "description": "題。"
+          },
+          "status": {
+            "type": "string",
+            "description": "状態（`todo`・`in_progress`・`waiting`・`done`）。"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "作った時刻。",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string",
+            "description": "作った人。"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "終わりに変えた時刻（結ぶ・外す・上げる・下げるも変えたに数える）。",
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": "string",
+            "description": "終わりに変えた人。"
+          },
+          "raised": {
+            "$ref": "#/components/schemas/Raise"
+          },
+          "expectedWait": {
+            "$ref": "#/components/schemas/ExpectedWait"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            },
+            "description": "結び（相手の Key の順）。"
+          },
+          "body": {
+            "type": "string",
+            "description": "本文。"
+          }
+        },
+        "required": [
+          "body",
+          "createdAt",
+          "createdBy",
+          "key",
+          "links",
+          "status",
+          "title",
+          "updatedAt",
+          "updatedBy"
+        ]
+      },
+      "IssueSummary": {
+        "type": "object",
+        "description": "一覧の課題（本文は無い。本文は `GetIssue` で読む）。",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "番号（`local-12`。いつも小文字）。"
+          },
+          "title": {
+            "type": "string",
+            "description": "題。"
+          },
+          "status": {
+            "type": "string",
+            "description": "状態（`todo`・`in_progress`・`waiting`・`done`）。"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "作った時刻。",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string",
+            "description": "作った人。"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "終わりに変えた時刻（結ぶ・外す・上げる・下げるも変えたに数える）。",
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": "string",
+            "description": "終わりに変えた人。"
+          },
+          "raised": {
+            "$ref": "#/components/schemas/Raise"
+          },
+          "expectedWait": {
+            "$ref": "#/components/schemas/ExpectedWait"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            },
+            "description": "結び（相手の Key の順）。"
+          }
+        },
+        "required": [
+          "createdAt",
+          "createdBy",
+          "key",
+          "links",
+          "status",
+          "title",
+          "updatedAt",
+          "updatedBy"
+        ]
+      },
+      "Link": {
+        "type": "object",
+        "description": "課題から相手への結び。",
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "相手の Key（読んで整えた形。ローカルの番号は小文字、GitHub は小文字に寄せる）。"
+          },
+          "kind": {
+            "type": "string",
+            "description": "種類（`related`・`part_of`・`blocked_by`）。"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/ExternalRef"
+          }
+        },
+        "required": [
+          "kind",
+          "target"
+        ]
+      },
+      "LinkIssueRequestContent": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "description": "結ぶ相手の Key: 別のローカルの課題（`local-3`）・roster の課題（`t-abcd`）・Jira の課題（`ABC-12`）・\nGitHub の Issue か PR（`owner/repo#12`。owner と repo は小文字に寄せて持つ）。形は server が読む（違えば 400）。"
+          },
+          "kind": {
+            "type": "string",
+            "pattern": "^(related|part_of|blocked_by)$",
+            "description": "結びの種類: `related`（関わる）・`part_of`（分けた一部）・`blocked_by`（待たされる）。"
+          },
+          "actor": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "description": "書いた人の名。"
+          }
+        },
+        "required": [
+          "actor",
+          "kind",
+          "target"
+        ]
+      },
+      "LinkIssueResponseContent": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/components/schemas/Issue"
+          }
+        },
+        "required": [
+          "issue"
+        ]
+      },
+      "ListIssuesResponseContent": {
+        "type": "object",
+        "properties": {
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IssueSummary"
+            }
+          },
+          "nextToken": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "description": "次のページが在る時だけ。"
+          }
+        },
+        "required": [
+          "issues"
+        ]
+      },
+      "LowerIssueRequestContent": {
+        "type": "object",
+        "properties": {
+          "actor": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "description": "書いた人の名。"
+          }
+        },
+        "required": [
+          "actor"
+        ]
+      },
+      "LowerIssueResponseContent": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/components/schemas/Issue"
+          }
+        },
+        "required": [
+          "issue"
+        ]
+      },
+      "NotFoundResponseContent": {
+        "type": "object",
+        "description": "名指した課題が無い。",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "OutboundMatch": {
+        "type": "object",
+        "description": "当たった物 1 つ。",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "課題の番号（`local-12`）。`by` が `number` なら、在る課題とは限らない。"
+          },
+          "by": {
+            "type": "string",
+            "description": "何で当たったか: `number`（番号の字）か `title`（題の字）。"
+          }
+        },
+        "required": [
+          "by",
+          "key"
         ]
       },
       "PayloadTooLargeResponseContent": {
@@ -129,12 +1674,286 @@
           "message"
         ]
       },
+      "PutExternalRefRequestContent": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "description": "外の課題の Key（Jira の `ABC-12` か GitHub の `owner/repo#12`）。形は server が読む（違えば 400）。"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "key",
+          "state",
+          "title",
+          "url"
+        ]
+      },
+      "PutExternalRefResponseContent": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/ExternalRef"
+          }
+        },
+        "required": [
+          "ref"
+        ]
+      },
+      "Raise": {
+        "type": "object",
+        "description": "上げた印（CEO が、先に始める物として指した）。",
+        "properties": {
+          "at": {
+            "type": "string",
+            "description": "上げた時刻。",
+            "format": "date-time"
+          },
+          "by": {
+            "type": "string",
+            "description": "上げた人。"
+          },
+          "words": {
+            "type": "string",
+            "description": "CEO の言葉（そのまま）。"
+          },
+          "reason": {
+            "type": "string",
+            "description": "訳（任意）。"
+          }
+        },
+        "required": [
+          "at",
+          "by",
+          "words"
+        ]
+      },
+      "RaiseIssueRequestContent": {
+        "type": "object",
+        "properties": {
+          "words": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "description": "CEO の言葉・訳。"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "description": "CEO の言葉・訳。"
+          },
+          "actor": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "description": "書いた人の名。"
+          }
+        },
+        "required": [
+          "actor",
+          "words"
+        ]
+      },
+      "RaiseIssueResponseContent": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/components/schemas/Issue"
+          }
+        },
+        "required": [
+          "issue"
+        ]
+      },
+      "SetCompanyOwnersRequestContent": {
+        "type": "object",
+        "properties": {
+          "owners": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 39,
+              "minLength": 1,
+              "description": "GitHub の owner の名（英数字と `-`・`_`。39 字まで）。形は server も読む。"
+            },
+            "maxItems": 100
+          },
+          "actor": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "description": "書いた人の名。"
+          }
+        },
+        "required": [
+          "actor",
+          "owners"
+        ]
+      },
+      "SetCompanyOwnersResponseContent": {
+        "type": "object",
+        "properties": {
+          "owners": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 39,
+              "minLength": 1,
+              "description": "GitHub の owner の名（英数字と `-`・`_`。39 字まで）。形は server も読む。"
+            }
+          }
+        },
+        "required": [
+          "owners"
+        ]
+      },
       "UnavailableResponseContent": {
         "type": "object",
         "description": "混んでいる・時間がかかりすぎた。少し待って送り直す。",
         "properties": {
           "message": {
             "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "UnlinkIssueRequestContent": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "description": "結ぶ相手の Key: 別のローカルの課題（`local-3`）・roster の課題（`t-abcd`）・Jira の課題（`ABC-12`）・\nGitHub の Issue か PR（`owner/repo#12`。owner と repo は小文字に寄せて持つ）。形は server が読む（違えば 400）。"
+          },
+          "kind": {
+            "type": "string",
+            "pattern": "^(related|part_of|blocked_by)$",
+            "description": "結びの種類: `related`（関わる）・`part_of`（分けた一部）・`blocked_by`（待たされる）。"
+          },
+          "actor": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "description": "書いた人の名。"
+          }
+        },
+        "required": [
+          "actor",
+          "kind",
+          "target"
+        ]
+      },
+      "UnlinkIssueResponseContent": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/components/schemas/Issue"
+          }
+        },
+        "required": [
+          "issue"
+        ]
+      },
+      "UpdateIssueRequestContent": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "description": "課題の題。前後の空白だけの題は受けない（400）。"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 100000,
+            "description": "課題の本文（Markdown の字。local-issues は読まない）。"
+          },
+          "status": {
+            "type": "string",
+            "pattern": "^(todo|in_progress|waiting|done)$",
+            "description": "課題の状態: `todo`（未着手）・`in_progress`（進行中）・`waiting`（待ち）・`done`（済み）。"
+          },
+          "expectedWait": {
+            "$ref": "#/components/schemas/ExpectedWait"
+          },
+          "clearExpectedWait": {
+            "type": "boolean"
+          },
+          "actor": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "description": "書いた人の名。"
+          }
+        },
+        "required": [
+          "actor"
+        ]
+      },
+      "UpdateIssueResponseContent": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/components/schemas/Issue"
+          }
+        },
+        "required": [
+          "issue"
+        ]
+      },
+      "ValidationExceptionField": {
+        "type": "object",
+        "description": "Describes one specific validation failure for an input member.",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "A JSONPointer expression to the structure member whose value failed to satisfy the modeled constraints."
+          },
+          "message": {
+            "type": "string",
+            "description": "A detailed description of the validation failure."
+          }
+        },
+        "required": [
+          "message",
+          "path"
+        ]
+      },
+      "ValidationExceptionResponseContent": {
+        "type": "object",
+        "description": "A standard error for input validation failures.\nThis should be thrown by services when a member of the input structure\nfalls outside of the modeled or documented constraints.",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "A summary of the validation failure."
+          },
+          "fieldList": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValidationExceptionField"
+            },
+            "description": "A list of specific failures encountered while validating the input.\nA member can appear in this list more than once if it failed to satisfy multiple constraints."
           }
         },
         "required": [
@@ -147,6 +1966,30 @@
     {
       "name": "動いているか",
       "description": "サーバーが動いているか。"
+    },
+    {
+      "name": "課題",
+      "description": "ローカルの課題を足す・読む・変える。"
+    },
+    {
+      "name": "結び",
+      "description": "課題を、別の課題・roster の課題・外の課題に結ぶ。"
+    },
+    {
+      "name": "上げた印",
+      "description": "CEO が先に始める物として指した印。"
+    },
+    {
+      "name": "外の課題の写し",
+      "description": "roster が読んだ Jira・GitHub の課題の Key・URL・題・状態。"
+    },
+    {
+      "name": "外へ出す字の当て",
+      "description": "外へ出す字がローカルの課題を写していないか。"
+    },
+    {
+      "name": "設定",
+      "description": "会社の GitHub の owner の一覧。"
     }
   ]
 }

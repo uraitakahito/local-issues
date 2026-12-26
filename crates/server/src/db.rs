@@ -4,7 +4,8 @@
 //!   file（`-wal`・`-shm`）を DB の file と同じ形で作るので、それらも 600 になる。
 //! - 時刻は local-issues の字（UTC・ミリ秒まで・24 字）で残し、字の順で比べる（[`stamp`]）。
 use std::os::unix::fs::PermissionsExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use sqlx::migrate::Migrator;
@@ -23,10 +24,10 @@ static MIGRATOR: Migrator = sqlx::migrate!("./migrations");
 
 /// 開いた DB。
 pub struct Db {
-    // 読む接続は、段 3 の操作が使う。
-    #[allow(dead_code)]
     read: SqlitePool,
+    /// 書く接続は 1 本だけ（書き手が 1 つなので、同時に足しても番号が重ならない）。
     write: SqlitePool,
+    path: PathBuf,
 }
 
 /// 開けない訳。
@@ -48,6 +49,15 @@ impl std::fmt::Display for OpenError {
 }
 
 impl std::error::Error for OpenError {}
+
+/// [`Db::backup`] の失敗。
+#[derive(Debug)]
+pub enum BackupError {
+    /// 控えを作れない（混んでいる・DB の誤り）。
+    Db(sqlx::Error),
+    /// 一時の file を作れない・開けない。
+    Io(std::io::Error),
+}
 
 /// 時刻（1970 年からのミリ秒）を DB の字にする（UTC・ミリ秒まで・24 字）。
 pub fn stamp(millis: u64) -> String {
@@ -110,7 +120,60 @@ impl Db {
             .connect_with(options.read_only(true))
             .await
             .map_err(OpenError::Db)?;
-        Ok(Self { read, write })
+        Ok(Self {
+            read,
+            write,
+            path: path.to_owned(),
+        })
+    }
+
+    /// 読む接続の pool（読むだけの接続）。
+    pub(crate) fn read(&self) -> &SqlitePool {
+        &self.read
+    }
+
+    /// 書く接続の pool（1 本）。
+    pub(crate) fn write(&self) -> &SqlitePool {
+        &self.write
+    }
+
+    /// 揃った控えを、DB の隣の一時の file（`<DB>.backup-<pid>-<番号>`）に `VACUUM INTO` で作って開き、名を消してから
+    /// 開いた file を返す（artifact-shelf の `Db::backup` と同じ作り。開いた後は名が要らず、消しても読み終えるまで中身は残る）。
+    /// 一時の file は、先に空の file を 600 で作ってから書かせる（`VACUUM INTO` は空の file には書ける。控えも DB と同じ形にする）。
+    /// 作る・開く・名を消すは別の task でするので、呼んだ側が待つのをやめても、終わりまで走って名を消す。
+    pub async fn backup(&self) -> Result<tokio::fs::File, BackupError> {
+        static SEQ: AtomicU64 = AtomicU64::new(0);
+        let mut name = self.path.clone().into_os_string();
+        name.push(format!(
+            ".backup-{}-{}",
+            std::process::id(),
+            SEQ.fetch_add(1, Ordering::Relaxed)
+        ));
+        let out = PathBuf::from(name);
+        let read = self.read.clone();
+        let task = tokio::spawn(async move {
+            let _ = tokio::fs::remove_file(&out).await;
+            tokio::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .mode(FILE_MODE)
+                .open(&out)
+                .await
+                .map_err(BackupError::Io)?;
+            let made = sqlx::query("vacuum into ?1")
+                .bind(out.to_string_lossy().into_owned())
+                .execute(&read)
+                .await;
+            if let Err(e) = made {
+                let _ = tokio::fs::remove_file(&out).await;
+                return Err(BackupError::Db(e));
+            }
+            let file = tokio::fs::File::open(&out).await;
+            let _ = tokio::fs::remove_file(&out).await;
+            file.map_err(BackupError::Io)
+        });
+        task.await
+            .map_err(|e| BackupError::Io(std::io::Error::other(e)))?
     }
 
     pub async fn close(&self) {

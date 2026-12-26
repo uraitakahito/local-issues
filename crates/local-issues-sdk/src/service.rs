@@ -3,13 +3,547 @@
 ///
 /// Constructed via [`LocalIssues::builder`].
 pub struct LocalIssuesBuilder<Body, L, HttpPl, ModelPl> {
+    check_outbound: Option<::aws_smithy_http_server::routing::Route<Body>>,
+    create_issue: Option<::aws_smithy_http_server::routing::Route<Body>>,
+    get_company_owners: Option<::aws_smithy_http_server::routing::Route<Body>>,
     get_health: Option<::aws_smithy_http_server::routing::Route<Body>>,
+    get_issue: Option<::aws_smithy_http_server::routing::Route<Body>>,
+    link_issue: Option<::aws_smithy_http_server::routing::Route<Body>>,
+    list_issues: Option<::aws_smithy_http_server::routing::Route<Body>>,
+    lower_issue: Option<::aws_smithy_http_server::routing::Route<Body>>,
+    put_external_ref: Option<::aws_smithy_http_server::routing::Route<Body>>,
+    raise_issue: Option<::aws_smithy_http_server::routing::Route<Body>>,
+    set_company_owners: Option<::aws_smithy_http_server::routing::Route<Body>>,
+    unlink_issue: Option<::aws_smithy_http_server::routing::Route<Body>>,
+    update_issue: Option<::aws_smithy_http_server::routing::Route<Body>>,
     layer: L,
     http_plugin: HttpPl,
     model_plugin: ModelPl,
 }
 
 impl<Body, L, HttpPl, ModelPl> LocalIssuesBuilder<Body, L, HttpPl, ModelPl> {
+    /// Sets the [`CheckOutbound`](crate::operation_shape::CheckOutbound) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use local_issues_sdk::{LocalIssues, LocalIssuesConfig};
+    ///
+    /// use local_issues_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::CheckOutboundInput) -> Result<output::CheckOutboundOutput, error::CheckOutboundError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = LocalIssuesConfig::builder().build();
+    /// let app = LocalIssues::builder(config)
+    ///     .check_outbound(handler)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn check_outbound<HandlerType, HandlerExtractors, UpgradeExtractors>(self, handler: HandlerType) -> Self
+                    where
+                        HandlerType: ::aws_smithy_http_server::operation::Handler<crate::operation_shape::CheckOutbound, HandlerExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::CheckOutbound,
+                            ::aws_smithy_http_server::operation::IntoService<crate::operation_shape::CheckOutbound, HandlerType>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::CheckOutbound,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::CheckOutbound,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    LocalIssues<L>,
+                                    crate::operation_shape::CheckOutbound,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::CheckOutbound::from_handler(handler);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.localissues#CheckOutbound",
+                        "dev.localissues",
+                        "CheckOutbound",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.localissues#CheckOutbound",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.check_outbound_custom(svc)
+    }
+
+    /// Sets the [`CheckOutbound`](crate::operation_shape::CheckOutbound) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use local_issues_sdk::{LocalIssues, LocalIssuesConfig};
+    ///
+    /// use local_issues_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::CheckOutboundInput) -> Result<output::CheckOutboundOutput, error::CheckOutboundError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = LocalIssuesConfig::builder().build();
+    /// let svc = ::tower::util::service_fn(handler);
+    /// let app = LocalIssues::builder(config)
+    ///     .check_outbound_service(svc)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn check_outbound_service<S, ServiceExtractors, UpgradeExtractors>(self, service: S) -> Self
+                    where
+                        S: ::aws_smithy_http_server::operation::OperationService<crate::operation_shape::CheckOutbound, ServiceExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::CheckOutbound,
+                            ::aws_smithy_http_server::operation::Normalize<crate::operation_shape::CheckOutbound, S>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::CheckOutbound,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::CheckOutbound,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    LocalIssues<L>,
+                                    crate::operation_shape::CheckOutbound,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::CheckOutbound::from_service(service);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.localissues#CheckOutbound",
+                        "dev.localissues",
+                        "CheckOutbound",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.localissues#CheckOutbound",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.check_outbound_custom(svc)
+    }
+
+    /// Sets the [`CheckOutbound`](crate::operation_shape::CheckOutbound) to a custom [`Service`](tower::Service).
+    /// not constrained by the Smithy contract.
+    fn check_outbound_custom<S>(mut self, svc: S) -> Self
+    where
+        S: ::tower::Service<
+                ::http_1x::Request<Body>,
+                Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>,
+                Error = ::std::convert::Infallible,
+            > + Clone
+            + Send
+            + 'static,
+        S::Future: Send + 'static,
+    {
+        self.check_outbound = Some(::aws_smithy_http_server::routing::Route::new(svc));
+        self
+    }
+
+    /// Sets the [`CreateIssue`](crate::operation_shape::CreateIssue) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use local_issues_sdk::{LocalIssues, LocalIssuesConfig};
+    ///
+    /// use local_issues_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::CreateIssueInput) -> Result<output::CreateIssueOutput, error::CreateIssueError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = LocalIssuesConfig::builder().build();
+    /// let app = LocalIssues::builder(config)
+    ///     .create_issue(handler)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn create_issue<HandlerType, HandlerExtractors, UpgradeExtractors>(self, handler: HandlerType) -> Self
+                    where
+                        HandlerType: ::aws_smithy_http_server::operation::Handler<crate::operation_shape::CreateIssue, HandlerExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::CreateIssue,
+                            ::aws_smithy_http_server::operation::IntoService<crate::operation_shape::CreateIssue, HandlerType>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::CreateIssue,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::CreateIssue,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    LocalIssues<L>,
+                                    crate::operation_shape::CreateIssue,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::CreateIssue::from_handler(handler);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.localissues#CreateIssue",
+                        "dev.localissues",
+                        "CreateIssue",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.localissues#CreateIssue",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.create_issue_custom(svc)
+    }
+
+    /// Sets the [`CreateIssue`](crate::operation_shape::CreateIssue) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use local_issues_sdk::{LocalIssues, LocalIssuesConfig};
+    ///
+    /// use local_issues_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::CreateIssueInput) -> Result<output::CreateIssueOutput, error::CreateIssueError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = LocalIssuesConfig::builder().build();
+    /// let svc = ::tower::util::service_fn(handler);
+    /// let app = LocalIssues::builder(config)
+    ///     .create_issue_service(svc)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn create_issue_service<S, ServiceExtractors, UpgradeExtractors>(self, service: S) -> Self
+                    where
+                        S: ::aws_smithy_http_server::operation::OperationService<crate::operation_shape::CreateIssue, ServiceExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::CreateIssue,
+                            ::aws_smithy_http_server::operation::Normalize<crate::operation_shape::CreateIssue, S>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::CreateIssue,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::CreateIssue,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    LocalIssues<L>,
+                                    crate::operation_shape::CreateIssue,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::CreateIssue::from_service(service);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.localissues#CreateIssue",
+                        "dev.localissues",
+                        "CreateIssue",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.localissues#CreateIssue",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.create_issue_custom(svc)
+    }
+
+    /// Sets the [`CreateIssue`](crate::operation_shape::CreateIssue) to a custom [`Service`](tower::Service).
+    /// not constrained by the Smithy contract.
+    fn create_issue_custom<S>(mut self, svc: S) -> Self
+    where
+        S: ::tower::Service<
+                ::http_1x::Request<Body>,
+                Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>,
+                Error = ::std::convert::Infallible,
+            > + Clone
+            + Send
+            + 'static,
+        S::Future: Send + 'static,
+    {
+        self.create_issue = Some(::aws_smithy_http_server::routing::Route::new(svc));
+        self
+    }
+
+    /// Sets the [`GetCompanyOwners`](crate::operation_shape::GetCompanyOwners) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use local_issues_sdk::{LocalIssues, LocalIssuesConfig};
+    ///
+    /// use local_issues_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::GetCompanyOwnersInput) -> Result<output::GetCompanyOwnersOutput, error::GetCompanyOwnersError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = LocalIssuesConfig::builder().build();
+    /// let app = LocalIssues::builder(config)
+    ///     .get_company_owners(handler)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn get_company_owners<HandlerType, HandlerExtractors, UpgradeExtractors>(self, handler: HandlerType) -> Self
+                    where
+                        HandlerType: ::aws_smithy_http_server::operation::Handler<crate::operation_shape::GetCompanyOwners, HandlerExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::GetCompanyOwners,
+                            ::aws_smithy_http_server::operation::IntoService<crate::operation_shape::GetCompanyOwners, HandlerType>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::GetCompanyOwners,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::GetCompanyOwners,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    LocalIssues<L>,
+                                    crate::operation_shape::GetCompanyOwners,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::GetCompanyOwners::from_handler(handler);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.localissues#GetCompanyOwners",
+                        "dev.localissues",
+                        "GetCompanyOwners",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.localissues#GetCompanyOwners",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.get_company_owners_custom(svc)
+    }
+
+    /// Sets the [`GetCompanyOwners`](crate::operation_shape::GetCompanyOwners) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use local_issues_sdk::{LocalIssues, LocalIssuesConfig};
+    ///
+    /// use local_issues_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::GetCompanyOwnersInput) -> Result<output::GetCompanyOwnersOutput, error::GetCompanyOwnersError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = LocalIssuesConfig::builder().build();
+    /// let svc = ::tower::util::service_fn(handler);
+    /// let app = LocalIssues::builder(config)
+    ///     .get_company_owners_service(svc)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn get_company_owners_service<S, ServiceExtractors, UpgradeExtractors>(self, service: S) -> Self
+                    where
+                        S: ::aws_smithy_http_server::operation::OperationService<crate::operation_shape::GetCompanyOwners, ServiceExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::GetCompanyOwners,
+                            ::aws_smithy_http_server::operation::Normalize<crate::operation_shape::GetCompanyOwners, S>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::GetCompanyOwners,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::GetCompanyOwners,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    LocalIssues<L>,
+                                    crate::operation_shape::GetCompanyOwners,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::GetCompanyOwners::from_service(service);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.localissues#GetCompanyOwners",
+                        "dev.localissues",
+                        "GetCompanyOwners",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.localissues#GetCompanyOwners",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.get_company_owners_custom(svc)
+    }
+
+    /// Sets the [`GetCompanyOwners`](crate::operation_shape::GetCompanyOwners) to a custom [`Service`](tower::Service).
+    /// not constrained by the Smithy contract.
+    fn get_company_owners_custom<S>(mut self, svc: S) -> Self
+    where
+        S: ::tower::Service<
+                ::http_1x::Request<Body>,
+                Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>,
+                Error = ::std::convert::Infallible,
+            > + Clone
+            + Send
+            + 'static,
+        S::Future: Send + 'static,
+    {
+        self.get_company_owners = Some(::aws_smithy_http_server::routing::Route::new(svc));
+        self
+    }
+
     /// Sets the [`GetHealth`](crate::operation_shape::GetHealth) operation.
     ///
     /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
@@ -183,6 +717,1572 @@ impl<Body, L, HttpPl, ModelPl> LocalIssuesBuilder<Body, L, HttpPl, ModelPl> {
         self.get_health = Some(::aws_smithy_http_server::routing::Route::new(svc));
         self
     }
+
+    /// Sets the [`GetIssue`](crate::operation_shape::GetIssue) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use local_issues_sdk::{LocalIssues, LocalIssuesConfig};
+    ///
+    /// use local_issues_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::GetIssueInput) -> Result<output::GetIssueOutput, error::GetIssueError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = LocalIssuesConfig::builder().build();
+    /// let app = LocalIssues::builder(config)
+    ///     .get_issue(handler)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn get_issue<HandlerType, HandlerExtractors, UpgradeExtractors>(self, handler: HandlerType) -> Self
+                    where
+                        HandlerType: ::aws_smithy_http_server::operation::Handler<crate::operation_shape::GetIssue, HandlerExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::GetIssue,
+                            ::aws_smithy_http_server::operation::IntoService<crate::operation_shape::GetIssue, HandlerType>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::GetIssue,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::GetIssue,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    LocalIssues<L>,
+                                    crate::operation_shape::GetIssue,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::GetIssue::from_handler(handler);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.localissues#GetIssue",
+                        "dev.localissues",
+                        "GetIssue",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.localissues#GetIssue",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.get_issue_custom(svc)
+    }
+
+    /// Sets the [`GetIssue`](crate::operation_shape::GetIssue) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use local_issues_sdk::{LocalIssues, LocalIssuesConfig};
+    ///
+    /// use local_issues_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::GetIssueInput) -> Result<output::GetIssueOutput, error::GetIssueError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = LocalIssuesConfig::builder().build();
+    /// let svc = ::tower::util::service_fn(handler);
+    /// let app = LocalIssues::builder(config)
+    ///     .get_issue_service(svc)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn get_issue_service<S, ServiceExtractors, UpgradeExtractors>(self, service: S) -> Self
+                    where
+                        S: ::aws_smithy_http_server::operation::OperationService<crate::operation_shape::GetIssue, ServiceExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::GetIssue,
+                            ::aws_smithy_http_server::operation::Normalize<crate::operation_shape::GetIssue, S>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::GetIssue,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::GetIssue,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    LocalIssues<L>,
+                                    crate::operation_shape::GetIssue,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::GetIssue::from_service(service);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.localissues#GetIssue",
+                        "dev.localissues",
+                        "GetIssue",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.localissues#GetIssue",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.get_issue_custom(svc)
+    }
+
+    /// Sets the [`GetIssue`](crate::operation_shape::GetIssue) to a custom [`Service`](tower::Service).
+    /// not constrained by the Smithy contract.
+    fn get_issue_custom<S>(mut self, svc: S) -> Self
+    where
+        S: ::tower::Service<
+                ::http_1x::Request<Body>,
+                Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>,
+                Error = ::std::convert::Infallible,
+            > + Clone
+            + Send
+            + 'static,
+        S::Future: Send + 'static,
+    {
+        self.get_issue = Some(::aws_smithy_http_server::routing::Route::new(svc));
+        self
+    }
+
+    /// Sets the [`LinkIssue`](crate::operation_shape::LinkIssue) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use local_issues_sdk::{LocalIssues, LocalIssuesConfig};
+    ///
+    /// use local_issues_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::LinkIssueInput) -> Result<output::LinkIssueOutput, error::LinkIssueError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = LocalIssuesConfig::builder().build();
+    /// let app = LocalIssues::builder(config)
+    ///     .link_issue(handler)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn link_issue<HandlerType, HandlerExtractors, UpgradeExtractors>(self, handler: HandlerType) -> Self
+                    where
+                        HandlerType: ::aws_smithy_http_server::operation::Handler<crate::operation_shape::LinkIssue, HandlerExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::LinkIssue,
+                            ::aws_smithy_http_server::operation::IntoService<crate::operation_shape::LinkIssue, HandlerType>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::LinkIssue,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::LinkIssue,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    LocalIssues<L>,
+                                    crate::operation_shape::LinkIssue,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::LinkIssue::from_handler(handler);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.localissues#LinkIssue",
+                        "dev.localissues",
+                        "LinkIssue",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.localissues#LinkIssue",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.link_issue_custom(svc)
+    }
+
+    /// Sets the [`LinkIssue`](crate::operation_shape::LinkIssue) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use local_issues_sdk::{LocalIssues, LocalIssuesConfig};
+    ///
+    /// use local_issues_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::LinkIssueInput) -> Result<output::LinkIssueOutput, error::LinkIssueError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = LocalIssuesConfig::builder().build();
+    /// let svc = ::tower::util::service_fn(handler);
+    /// let app = LocalIssues::builder(config)
+    ///     .link_issue_service(svc)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn link_issue_service<S, ServiceExtractors, UpgradeExtractors>(self, service: S) -> Self
+                    where
+                        S: ::aws_smithy_http_server::operation::OperationService<crate::operation_shape::LinkIssue, ServiceExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::LinkIssue,
+                            ::aws_smithy_http_server::operation::Normalize<crate::operation_shape::LinkIssue, S>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::LinkIssue,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::LinkIssue,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    LocalIssues<L>,
+                                    crate::operation_shape::LinkIssue,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::LinkIssue::from_service(service);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.localissues#LinkIssue",
+                        "dev.localissues",
+                        "LinkIssue",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.localissues#LinkIssue",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.link_issue_custom(svc)
+    }
+
+    /// Sets the [`LinkIssue`](crate::operation_shape::LinkIssue) to a custom [`Service`](tower::Service).
+    /// not constrained by the Smithy contract.
+    fn link_issue_custom<S>(mut self, svc: S) -> Self
+    where
+        S: ::tower::Service<
+                ::http_1x::Request<Body>,
+                Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>,
+                Error = ::std::convert::Infallible,
+            > + Clone
+            + Send
+            + 'static,
+        S::Future: Send + 'static,
+    {
+        self.link_issue = Some(::aws_smithy_http_server::routing::Route::new(svc));
+        self
+    }
+
+    /// Sets the [`ListIssues`](crate::operation_shape::ListIssues) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use local_issues_sdk::{LocalIssues, LocalIssuesConfig};
+    ///
+    /// use local_issues_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::ListIssuesInput) -> Result<output::ListIssuesOutput, error::ListIssuesError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = LocalIssuesConfig::builder().build();
+    /// let app = LocalIssues::builder(config)
+    ///     .list_issues(handler)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn list_issues<HandlerType, HandlerExtractors, UpgradeExtractors>(self, handler: HandlerType) -> Self
+                    where
+                        HandlerType: ::aws_smithy_http_server::operation::Handler<crate::operation_shape::ListIssues, HandlerExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::ListIssues,
+                            ::aws_smithy_http_server::operation::IntoService<crate::operation_shape::ListIssues, HandlerType>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::ListIssues,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::ListIssues,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    LocalIssues<L>,
+                                    crate::operation_shape::ListIssues,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::ListIssues::from_handler(handler);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.localissues#ListIssues",
+                        "dev.localissues",
+                        "ListIssues",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.localissues#ListIssues",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.list_issues_custom(svc)
+    }
+
+    /// Sets the [`ListIssues`](crate::operation_shape::ListIssues) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use local_issues_sdk::{LocalIssues, LocalIssuesConfig};
+    ///
+    /// use local_issues_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::ListIssuesInput) -> Result<output::ListIssuesOutput, error::ListIssuesError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = LocalIssuesConfig::builder().build();
+    /// let svc = ::tower::util::service_fn(handler);
+    /// let app = LocalIssues::builder(config)
+    ///     .list_issues_service(svc)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn list_issues_service<S, ServiceExtractors, UpgradeExtractors>(self, service: S) -> Self
+                    where
+                        S: ::aws_smithy_http_server::operation::OperationService<crate::operation_shape::ListIssues, ServiceExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::ListIssues,
+                            ::aws_smithy_http_server::operation::Normalize<crate::operation_shape::ListIssues, S>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::ListIssues,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::ListIssues,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    LocalIssues<L>,
+                                    crate::operation_shape::ListIssues,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::ListIssues::from_service(service);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.localissues#ListIssues",
+                        "dev.localissues",
+                        "ListIssues",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.localissues#ListIssues",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.list_issues_custom(svc)
+    }
+
+    /// Sets the [`ListIssues`](crate::operation_shape::ListIssues) to a custom [`Service`](tower::Service).
+    /// not constrained by the Smithy contract.
+    fn list_issues_custom<S>(mut self, svc: S) -> Self
+    where
+        S: ::tower::Service<
+                ::http_1x::Request<Body>,
+                Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>,
+                Error = ::std::convert::Infallible,
+            > + Clone
+            + Send
+            + 'static,
+        S::Future: Send + 'static,
+    {
+        self.list_issues = Some(::aws_smithy_http_server::routing::Route::new(svc));
+        self
+    }
+
+    /// Sets the [`LowerIssue`](crate::operation_shape::LowerIssue) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use local_issues_sdk::{LocalIssues, LocalIssuesConfig};
+    ///
+    /// use local_issues_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::LowerIssueInput) -> Result<output::LowerIssueOutput, error::LowerIssueError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = LocalIssuesConfig::builder().build();
+    /// let app = LocalIssues::builder(config)
+    ///     .lower_issue(handler)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn lower_issue<HandlerType, HandlerExtractors, UpgradeExtractors>(self, handler: HandlerType) -> Self
+                    where
+                        HandlerType: ::aws_smithy_http_server::operation::Handler<crate::operation_shape::LowerIssue, HandlerExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::LowerIssue,
+                            ::aws_smithy_http_server::operation::IntoService<crate::operation_shape::LowerIssue, HandlerType>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::LowerIssue,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::LowerIssue,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    LocalIssues<L>,
+                                    crate::operation_shape::LowerIssue,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::LowerIssue::from_handler(handler);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.localissues#LowerIssue",
+                        "dev.localissues",
+                        "LowerIssue",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.localissues#LowerIssue",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.lower_issue_custom(svc)
+    }
+
+    /// Sets the [`LowerIssue`](crate::operation_shape::LowerIssue) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use local_issues_sdk::{LocalIssues, LocalIssuesConfig};
+    ///
+    /// use local_issues_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::LowerIssueInput) -> Result<output::LowerIssueOutput, error::LowerIssueError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = LocalIssuesConfig::builder().build();
+    /// let svc = ::tower::util::service_fn(handler);
+    /// let app = LocalIssues::builder(config)
+    ///     .lower_issue_service(svc)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn lower_issue_service<S, ServiceExtractors, UpgradeExtractors>(self, service: S) -> Self
+                    where
+                        S: ::aws_smithy_http_server::operation::OperationService<crate::operation_shape::LowerIssue, ServiceExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::LowerIssue,
+                            ::aws_smithy_http_server::operation::Normalize<crate::operation_shape::LowerIssue, S>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::LowerIssue,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::LowerIssue,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    LocalIssues<L>,
+                                    crate::operation_shape::LowerIssue,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::LowerIssue::from_service(service);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.localissues#LowerIssue",
+                        "dev.localissues",
+                        "LowerIssue",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.localissues#LowerIssue",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.lower_issue_custom(svc)
+    }
+
+    /// Sets the [`LowerIssue`](crate::operation_shape::LowerIssue) to a custom [`Service`](tower::Service).
+    /// not constrained by the Smithy contract.
+    fn lower_issue_custom<S>(mut self, svc: S) -> Self
+    where
+        S: ::tower::Service<
+                ::http_1x::Request<Body>,
+                Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>,
+                Error = ::std::convert::Infallible,
+            > + Clone
+            + Send
+            + 'static,
+        S::Future: Send + 'static,
+    {
+        self.lower_issue = Some(::aws_smithy_http_server::routing::Route::new(svc));
+        self
+    }
+
+    /// Sets the [`PutExternalRef`](crate::operation_shape::PutExternalRef) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use local_issues_sdk::{LocalIssues, LocalIssuesConfig};
+    ///
+    /// use local_issues_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::PutExternalRefInput) -> Result<output::PutExternalRefOutput, error::PutExternalRefError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = LocalIssuesConfig::builder().build();
+    /// let app = LocalIssues::builder(config)
+    ///     .put_external_ref(handler)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn put_external_ref<HandlerType, HandlerExtractors, UpgradeExtractors>(self, handler: HandlerType) -> Self
+                    where
+                        HandlerType: ::aws_smithy_http_server::operation::Handler<crate::operation_shape::PutExternalRef, HandlerExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::PutExternalRef,
+                            ::aws_smithy_http_server::operation::IntoService<crate::operation_shape::PutExternalRef, HandlerType>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::PutExternalRef,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::PutExternalRef,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    LocalIssues<L>,
+                                    crate::operation_shape::PutExternalRef,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::PutExternalRef::from_handler(handler);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.localissues#PutExternalRef",
+                        "dev.localissues",
+                        "PutExternalRef",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.localissues#PutExternalRef",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.put_external_ref_custom(svc)
+    }
+
+    /// Sets the [`PutExternalRef`](crate::operation_shape::PutExternalRef) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use local_issues_sdk::{LocalIssues, LocalIssuesConfig};
+    ///
+    /// use local_issues_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::PutExternalRefInput) -> Result<output::PutExternalRefOutput, error::PutExternalRefError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = LocalIssuesConfig::builder().build();
+    /// let svc = ::tower::util::service_fn(handler);
+    /// let app = LocalIssues::builder(config)
+    ///     .put_external_ref_service(svc)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn put_external_ref_service<S, ServiceExtractors, UpgradeExtractors>(self, service: S) -> Self
+                    where
+                        S: ::aws_smithy_http_server::operation::OperationService<crate::operation_shape::PutExternalRef, ServiceExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::PutExternalRef,
+                            ::aws_smithy_http_server::operation::Normalize<crate::operation_shape::PutExternalRef, S>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::PutExternalRef,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::PutExternalRef,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    LocalIssues<L>,
+                                    crate::operation_shape::PutExternalRef,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::PutExternalRef::from_service(service);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.localissues#PutExternalRef",
+                        "dev.localissues",
+                        "PutExternalRef",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.localissues#PutExternalRef",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.put_external_ref_custom(svc)
+    }
+
+    /// Sets the [`PutExternalRef`](crate::operation_shape::PutExternalRef) to a custom [`Service`](tower::Service).
+    /// not constrained by the Smithy contract.
+    fn put_external_ref_custom<S>(mut self, svc: S) -> Self
+    where
+        S: ::tower::Service<
+                ::http_1x::Request<Body>,
+                Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>,
+                Error = ::std::convert::Infallible,
+            > + Clone
+            + Send
+            + 'static,
+        S::Future: Send + 'static,
+    {
+        self.put_external_ref = Some(::aws_smithy_http_server::routing::Route::new(svc));
+        self
+    }
+
+    /// Sets the [`RaiseIssue`](crate::operation_shape::RaiseIssue) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use local_issues_sdk::{LocalIssues, LocalIssuesConfig};
+    ///
+    /// use local_issues_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::RaiseIssueInput) -> Result<output::RaiseIssueOutput, error::RaiseIssueError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = LocalIssuesConfig::builder().build();
+    /// let app = LocalIssues::builder(config)
+    ///     .raise_issue(handler)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn raise_issue<HandlerType, HandlerExtractors, UpgradeExtractors>(self, handler: HandlerType) -> Self
+                    where
+                        HandlerType: ::aws_smithy_http_server::operation::Handler<crate::operation_shape::RaiseIssue, HandlerExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::RaiseIssue,
+                            ::aws_smithy_http_server::operation::IntoService<crate::operation_shape::RaiseIssue, HandlerType>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::RaiseIssue,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::RaiseIssue,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    LocalIssues<L>,
+                                    crate::operation_shape::RaiseIssue,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::RaiseIssue::from_handler(handler);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.localissues#RaiseIssue",
+                        "dev.localissues",
+                        "RaiseIssue",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.localissues#RaiseIssue",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.raise_issue_custom(svc)
+    }
+
+    /// Sets the [`RaiseIssue`](crate::operation_shape::RaiseIssue) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use local_issues_sdk::{LocalIssues, LocalIssuesConfig};
+    ///
+    /// use local_issues_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::RaiseIssueInput) -> Result<output::RaiseIssueOutput, error::RaiseIssueError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = LocalIssuesConfig::builder().build();
+    /// let svc = ::tower::util::service_fn(handler);
+    /// let app = LocalIssues::builder(config)
+    ///     .raise_issue_service(svc)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn raise_issue_service<S, ServiceExtractors, UpgradeExtractors>(self, service: S) -> Self
+                    where
+                        S: ::aws_smithy_http_server::operation::OperationService<crate::operation_shape::RaiseIssue, ServiceExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::RaiseIssue,
+                            ::aws_smithy_http_server::operation::Normalize<crate::operation_shape::RaiseIssue, S>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::RaiseIssue,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::RaiseIssue,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    LocalIssues<L>,
+                                    crate::operation_shape::RaiseIssue,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::RaiseIssue::from_service(service);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.localissues#RaiseIssue",
+                        "dev.localissues",
+                        "RaiseIssue",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.localissues#RaiseIssue",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.raise_issue_custom(svc)
+    }
+
+    /// Sets the [`RaiseIssue`](crate::operation_shape::RaiseIssue) to a custom [`Service`](tower::Service).
+    /// not constrained by the Smithy contract.
+    fn raise_issue_custom<S>(mut self, svc: S) -> Self
+    where
+        S: ::tower::Service<
+                ::http_1x::Request<Body>,
+                Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>,
+                Error = ::std::convert::Infallible,
+            > + Clone
+            + Send
+            + 'static,
+        S::Future: Send + 'static,
+    {
+        self.raise_issue = Some(::aws_smithy_http_server::routing::Route::new(svc));
+        self
+    }
+
+    /// Sets the [`SetCompanyOwners`](crate::operation_shape::SetCompanyOwners) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use local_issues_sdk::{LocalIssues, LocalIssuesConfig};
+    ///
+    /// use local_issues_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::SetCompanyOwnersInput) -> Result<output::SetCompanyOwnersOutput, error::SetCompanyOwnersError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = LocalIssuesConfig::builder().build();
+    /// let app = LocalIssues::builder(config)
+    ///     .set_company_owners(handler)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn set_company_owners<HandlerType, HandlerExtractors, UpgradeExtractors>(self, handler: HandlerType) -> Self
+                    where
+                        HandlerType: ::aws_smithy_http_server::operation::Handler<crate::operation_shape::SetCompanyOwners, HandlerExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::SetCompanyOwners,
+                            ::aws_smithy_http_server::operation::IntoService<crate::operation_shape::SetCompanyOwners, HandlerType>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::SetCompanyOwners,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::SetCompanyOwners,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    LocalIssues<L>,
+                                    crate::operation_shape::SetCompanyOwners,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::SetCompanyOwners::from_handler(handler);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.localissues#SetCompanyOwners",
+                        "dev.localissues",
+                        "SetCompanyOwners",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.localissues#SetCompanyOwners",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.set_company_owners_custom(svc)
+    }
+
+    /// Sets the [`SetCompanyOwners`](crate::operation_shape::SetCompanyOwners) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use local_issues_sdk::{LocalIssues, LocalIssuesConfig};
+    ///
+    /// use local_issues_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::SetCompanyOwnersInput) -> Result<output::SetCompanyOwnersOutput, error::SetCompanyOwnersError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = LocalIssuesConfig::builder().build();
+    /// let svc = ::tower::util::service_fn(handler);
+    /// let app = LocalIssues::builder(config)
+    ///     .set_company_owners_service(svc)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn set_company_owners_service<S, ServiceExtractors, UpgradeExtractors>(self, service: S) -> Self
+                    where
+                        S: ::aws_smithy_http_server::operation::OperationService<crate::operation_shape::SetCompanyOwners, ServiceExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::SetCompanyOwners,
+                            ::aws_smithy_http_server::operation::Normalize<crate::operation_shape::SetCompanyOwners, S>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::SetCompanyOwners,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::SetCompanyOwners,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    LocalIssues<L>,
+                                    crate::operation_shape::SetCompanyOwners,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::SetCompanyOwners::from_service(service);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.localissues#SetCompanyOwners",
+                        "dev.localissues",
+                        "SetCompanyOwners",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.localissues#SetCompanyOwners",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.set_company_owners_custom(svc)
+    }
+
+    /// Sets the [`SetCompanyOwners`](crate::operation_shape::SetCompanyOwners) to a custom [`Service`](tower::Service).
+    /// not constrained by the Smithy contract.
+    fn set_company_owners_custom<S>(mut self, svc: S) -> Self
+    where
+        S: ::tower::Service<
+                ::http_1x::Request<Body>,
+                Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>,
+                Error = ::std::convert::Infallible,
+            > + Clone
+            + Send
+            + 'static,
+        S::Future: Send + 'static,
+    {
+        self.set_company_owners = Some(::aws_smithy_http_server::routing::Route::new(svc));
+        self
+    }
+
+    /// Sets the [`UnlinkIssue`](crate::operation_shape::UnlinkIssue) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use local_issues_sdk::{LocalIssues, LocalIssuesConfig};
+    ///
+    /// use local_issues_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::UnlinkIssueInput) -> Result<output::UnlinkIssueOutput, error::UnlinkIssueError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = LocalIssuesConfig::builder().build();
+    /// let app = LocalIssues::builder(config)
+    ///     .unlink_issue(handler)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn unlink_issue<HandlerType, HandlerExtractors, UpgradeExtractors>(self, handler: HandlerType) -> Self
+                    where
+                        HandlerType: ::aws_smithy_http_server::operation::Handler<crate::operation_shape::UnlinkIssue, HandlerExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::UnlinkIssue,
+                            ::aws_smithy_http_server::operation::IntoService<crate::operation_shape::UnlinkIssue, HandlerType>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::UnlinkIssue,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::UnlinkIssue,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    LocalIssues<L>,
+                                    crate::operation_shape::UnlinkIssue,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::UnlinkIssue::from_handler(handler);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.localissues#UnlinkIssue",
+                        "dev.localissues",
+                        "UnlinkIssue",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.localissues#UnlinkIssue",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.unlink_issue_custom(svc)
+    }
+
+    /// Sets the [`UnlinkIssue`](crate::operation_shape::UnlinkIssue) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use local_issues_sdk::{LocalIssues, LocalIssuesConfig};
+    ///
+    /// use local_issues_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::UnlinkIssueInput) -> Result<output::UnlinkIssueOutput, error::UnlinkIssueError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = LocalIssuesConfig::builder().build();
+    /// let svc = ::tower::util::service_fn(handler);
+    /// let app = LocalIssues::builder(config)
+    ///     .unlink_issue_service(svc)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn unlink_issue_service<S, ServiceExtractors, UpgradeExtractors>(self, service: S) -> Self
+                    where
+                        S: ::aws_smithy_http_server::operation::OperationService<crate::operation_shape::UnlinkIssue, ServiceExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::UnlinkIssue,
+                            ::aws_smithy_http_server::operation::Normalize<crate::operation_shape::UnlinkIssue, S>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::UnlinkIssue,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::UnlinkIssue,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    LocalIssues<L>,
+                                    crate::operation_shape::UnlinkIssue,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::UnlinkIssue::from_service(service);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.localissues#UnlinkIssue",
+                        "dev.localissues",
+                        "UnlinkIssue",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.localissues#UnlinkIssue",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.unlink_issue_custom(svc)
+    }
+
+    /// Sets the [`UnlinkIssue`](crate::operation_shape::UnlinkIssue) to a custom [`Service`](tower::Service).
+    /// not constrained by the Smithy contract.
+    fn unlink_issue_custom<S>(mut self, svc: S) -> Self
+    where
+        S: ::tower::Service<
+                ::http_1x::Request<Body>,
+                Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>,
+                Error = ::std::convert::Infallible,
+            > + Clone
+            + Send
+            + 'static,
+        S::Future: Send + 'static,
+    {
+        self.unlink_issue = Some(::aws_smithy_http_server::routing::Route::new(svc));
+        self
+    }
+
+    /// Sets the [`UpdateIssue`](crate::operation_shape::UpdateIssue) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use local_issues_sdk::{LocalIssues, LocalIssuesConfig};
+    ///
+    /// use local_issues_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::UpdateIssueInput) -> Result<output::UpdateIssueOutput, error::UpdateIssueError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = LocalIssuesConfig::builder().build();
+    /// let app = LocalIssues::builder(config)
+    ///     .update_issue(handler)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn update_issue<HandlerType, HandlerExtractors, UpgradeExtractors>(self, handler: HandlerType) -> Self
+                    where
+                        HandlerType: ::aws_smithy_http_server::operation::Handler<crate::operation_shape::UpdateIssue, HandlerExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::UpdateIssue,
+                            ::aws_smithy_http_server::operation::IntoService<crate::operation_shape::UpdateIssue, HandlerType>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::UpdateIssue,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::UpdateIssue,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    LocalIssues<L>,
+                                    crate::operation_shape::UpdateIssue,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::UpdateIssue::from_handler(handler);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.localissues#UpdateIssue",
+                        "dev.localissues",
+                        "UpdateIssue",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.localissues#UpdateIssue",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.update_issue_custom(svc)
+    }
+
+    /// Sets the [`UpdateIssue`](crate::operation_shape::UpdateIssue) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use local_issues_sdk::{LocalIssues, LocalIssuesConfig};
+    ///
+    /// use local_issues_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::UpdateIssueInput) -> Result<output::UpdateIssueOutput, error::UpdateIssueError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = LocalIssuesConfig::builder().build();
+    /// let svc = ::tower::util::service_fn(handler);
+    /// let app = LocalIssues::builder(config)
+    ///     .update_issue_service(svc)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: LocalIssues<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn update_issue_service<S, ServiceExtractors, UpgradeExtractors>(self, service: S) -> Self
+                    where
+                        S: ::aws_smithy_http_server::operation::OperationService<crate::operation_shape::UpdateIssue, ServiceExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::UpdateIssue,
+                            ::aws_smithy_http_server::operation::Normalize<crate::operation_shape::UpdateIssue, S>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::UpdateIssue,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            LocalIssues<L>,
+                            crate::operation_shape::UpdateIssue,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    LocalIssues<L>,
+                                    crate::operation_shape::UpdateIssue,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::UpdateIssue::from_service(service);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.localissues#UpdateIssue",
+                        "dev.localissues",
+                        "UpdateIssue",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.localissues#UpdateIssue",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.update_issue_custom(svc)
+    }
+
+    /// Sets the [`UpdateIssue`](crate::operation_shape::UpdateIssue) to a custom [`Service`](tower::Service).
+    /// not constrained by the Smithy contract.
+    fn update_issue_custom<S>(mut self, svc: S) -> Self
+    where
+        S: ::tower::Service<
+                ::http_1x::Request<Body>,
+                Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>,
+                Error = ::std::convert::Infallible,
+            > + Clone
+            + Send
+            + 'static,
+        S::Future: Send + 'static,
+    {
+        self.update_issue = Some(::aws_smithy_http_server::routing::Route::new(svc));
+        self
+    }
 }
 
 impl<Body, L, HttpPl, ModelPl> LocalIssuesBuilder<Body, L, HttpPl, ModelPl> {
@@ -209,9 +2309,65 @@ impl<Body, L, HttpPl, ModelPl> LocalIssuesBuilder<Body, L, HttpPl, ModelPl> {
         let router = {
             use ::aws_smithy_http_server::operation::OperationShape;
             let mut missing_operation_names = std::collections::HashMap::new();
+            if self.check_outbound.is_none() {
+                missing_operation_names.insert(
+                    crate::operation_shape::CheckOutbound::ID,
+                    ".check_outbound()",
+                );
+            }
+            if self.create_issue.is_none() {
+                missing_operation_names
+                    .insert(crate::operation_shape::CreateIssue::ID, ".create_issue()");
+            }
+            if self.get_company_owners.is_none() {
+                missing_operation_names.insert(
+                    crate::operation_shape::GetCompanyOwners::ID,
+                    ".get_company_owners()",
+                );
+            }
             if self.get_health.is_none() {
                 missing_operation_names
                     .insert(crate::operation_shape::GetHealth::ID, ".get_health()");
+            }
+            if self.get_issue.is_none() {
+                missing_operation_names
+                    .insert(crate::operation_shape::GetIssue::ID, ".get_issue()");
+            }
+            if self.link_issue.is_none() {
+                missing_operation_names
+                    .insert(crate::operation_shape::LinkIssue::ID, ".link_issue()");
+            }
+            if self.list_issues.is_none() {
+                missing_operation_names
+                    .insert(crate::operation_shape::ListIssues::ID, ".list_issues()");
+            }
+            if self.lower_issue.is_none() {
+                missing_operation_names
+                    .insert(crate::operation_shape::LowerIssue::ID, ".lower_issue()");
+            }
+            if self.put_external_ref.is_none() {
+                missing_operation_names.insert(
+                    crate::operation_shape::PutExternalRef::ID,
+                    ".put_external_ref()",
+                );
+            }
+            if self.raise_issue.is_none() {
+                missing_operation_names
+                    .insert(crate::operation_shape::RaiseIssue::ID, ".raise_issue()");
+            }
+            if self.set_company_owners.is_none() {
+                missing_operation_names.insert(
+                    crate::operation_shape::SetCompanyOwners::ID,
+                    ".set_company_owners()",
+                );
+            }
+            if self.unlink_issue.is_none() {
+                missing_operation_names
+                    .insert(crate::operation_shape::UnlinkIssue::ID, ".unlink_issue()");
+            }
+            if self.update_issue.is_none() {
+                missing_operation_names
+                    .insert(crate::operation_shape::UpdateIssue::ID, ".update_issue()");
             }
             if !missing_operation_names.is_empty() {
                 return Err(MissingOperationsError {
@@ -220,10 +2376,66 @@ impl<Body, L, HttpPl, ModelPl> LocalIssuesBuilder<Body, L, HttpPl, ModelPl> {
             }
             let unexpected_error_msg = "this should never panic since we are supposed to check beforehand that a handler has been registered for this operation; please file a bug report under https://github.com/smithy-lang/smithy-rs/issues";
 
-            ::aws_smithy_http_server::protocol::rest::router::RestRouter::from_iter([(
-                request_specs::get_health(),
-                self.get_health.expect(unexpected_error_msg),
-            )])
+            crate::model::Status::compile_regex();
+            crate::model::IssueKey::compile_regex();
+            crate::model::LinkKind::compile_regex();
+            crate::input::check_outbound_input_internal::Repo::compile_regex();
+            crate::model::expected_wait_internal::Kind::compile_regex();
+
+            ::aws_smithy_http_server::protocol::rest::router::RestRouter::from_iter([
+                (
+                    request_specs::check_outbound(),
+                    self.check_outbound.expect(unexpected_error_msg),
+                ),
+                (
+                    request_specs::create_issue(),
+                    self.create_issue.expect(unexpected_error_msg),
+                ),
+                (
+                    request_specs::get_company_owners(),
+                    self.get_company_owners.expect(unexpected_error_msg),
+                ),
+                (
+                    request_specs::get_health(),
+                    self.get_health.expect(unexpected_error_msg),
+                ),
+                (
+                    request_specs::get_issue(),
+                    self.get_issue.expect(unexpected_error_msg),
+                ),
+                (
+                    request_specs::link_issue(),
+                    self.link_issue.expect(unexpected_error_msg),
+                ),
+                (
+                    request_specs::list_issues(),
+                    self.list_issues.expect(unexpected_error_msg),
+                ),
+                (
+                    request_specs::lower_issue(),
+                    self.lower_issue.expect(unexpected_error_msg),
+                ),
+                (
+                    request_specs::put_external_ref(),
+                    self.put_external_ref.expect(unexpected_error_msg),
+                ),
+                (
+                    request_specs::raise_issue(),
+                    self.raise_issue.expect(unexpected_error_msg),
+                ),
+                (
+                    request_specs::set_company_owners(),
+                    self.set_company_owners.expect(unexpected_error_msg),
+                ),
+                (
+                    request_specs::unlink_issue(),
+                    self.unlink_issue.expect(unexpected_error_msg),
+                ),
+                (
+                    request_specs::update_issue(),
+                    self.update_issue.expect(unexpected_error_msg),
+                ),
+            ])
         };
         let svc = ::aws_smithy_http_server::routing::RoutingService::new(router);
         let svc = svc.map(|s| s.layer(self.layer));
@@ -247,15 +2459,125 @@ impl<Body, L, HttpPl, ModelPl> LocalIssuesBuilder<Body, L, HttpPl, ModelPl> {
             >,
         >,
     {
-        let router = ::aws_smithy_http_server::protocol::rest::router::RestRouter::from_iter([(
-            request_specs::get_health(),
-            self.get_health.unwrap_or_else(|| {
-                let svc = ::aws_smithy_http_server::operation::MissingFailure::<
-                    ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
-                >::default();
-                ::aws_smithy_http_server::routing::Route::new(svc)
-            }),
-        )]);
+        let router = ::aws_smithy_http_server::protocol::rest::router::RestRouter::from_iter([
+            (
+                request_specs::check_outbound(),
+                self.check_outbound.unwrap_or_else(|| {
+                    let svc = ::aws_smithy_http_server::operation::MissingFailure::<
+                        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+                    >::default();
+                    ::aws_smithy_http_server::routing::Route::new(svc)
+                }),
+            ),
+            (
+                request_specs::create_issue(),
+                self.create_issue.unwrap_or_else(|| {
+                    let svc = ::aws_smithy_http_server::operation::MissingFailure::<
+                        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+                    >::default();
+                    ::aws_smithy_http_server::routing::Route::new(svc)
+                }),
+            ),
+            (
+                request_specs::get_company_owners(),
+                self.get_company_owners.unwrap_or_else(|| {
+                    let svc = ::aws_smithy_http_server::operation::MissingFailure::<
+                        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+                    >::default();
+                    ::aws_smithy_http_server::routing::Route::new(svc)
+                }),
+            ),
+            (
+                request_specs::get_health(),
+                self.get_health.unwrap_or_else(|| {
+                    let svc = ::aws_smithy_http_server::operation::MissingFailure::<
+                        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+                    >::default();
+                    ::aws_smithy_http_server::routing::Route::new(svc)
+                }),
+            ),
+            (
+                request_specs::get_issue(),
+                self.get_issue.unwrap_or_else(|| {
+                    let svc = ::aws_smithy_http_server::operation::MissingFailure::<
+                        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+                    >::default();
+                    ::aws_smithy_http_server::routing::Route::new(svc)
+                }),
+            ),
+            (
+                request_specs::link_issue(),
+                self.link_issue.unwrap_or_else(|| {
+                    let svc = ::aws_smithy_http_server::operation::MissingFailure::<
+                        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+                    >::default();
+                    ::aws_smithy_http_server::routing::Route::new(svc)
+                }),
+            ),
+            (
+                request_specs::list_issues(),
+                self.list_issues.unwrap_or_else(|| {
+                    let svc = ::aws_smithy_http_server::operation::MissingFailure::<
+                        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+                    >::default();
+                    ::aws_smithy_http_server::routing::Route::new(svc)
+                }),
+            ),
+            (
+                request_specs::lower_issue(),
+                self.lower_issue.unwrap_or_else(|| {
+                    let svc = ::aws_smithy_http_server::operation::MissingFailure::<
+                        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+                    >::default();
+                    ::aws_smithy_http_server::routing::Route::new(svc)
+                }),
+            ),
+            (
+                request_specs::put_external_ref(),
+                self.put_external_ref.unwrap_or_else(|| {
+                    let svc = ::aws_smithy_http_server::operation::MissingFailure::<
+                        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+                    >::default();
+                    ::aws_smithy_http_server::routing::Route::new(svc)
+                }),
+            ),
+            (
+                request_specs::raise_issue(),
+                self.raise_issue.unwrap_or_else(|| {
+                    let svc = ::aws_smithy_http_server::operation::MissingFailure::<
+                        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+                    >::default();
+                    ::aws_smithy_http_server::routing::Route::new(svc)
+                }),
+            ),
+            (
+                request_specs::set_company_owners(),
+                self.set_company_owners.unwrap_or_else(|| {
+                    let svc = ::aws_smithy_http_server::operation::MissingFailure::<
+                        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+                    >::default();
+                    ::aws_smithy_http_server::routing::Route::new(svc)
+                }),
+            ),
+            (
+                request_specs::unlink_issue(),
+                self.unlink_issue.unwrap_or_else(|| {
+                    let svc = ::aws_smithy_http_server::operation::MissingFailure::<
+                        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+                    >::default();
+                    ::aws_smithy_http_server::routing::Route::new(svc)
+                }),
+            ),
+            (
+                request_specs::update_issue(),
+                self.update_issue.unwrap_or_else(|| {
+                    let svc = ::aws_smithy_http_server::operation::MissingFailure::<
+                        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+                    >::default();
+                    ::aws_smithy_http_server::routing::Route::new(svc)
+                }),
+            ),
+        ]);
         let svc = self
             .layer
             .layer(::aws_smithy_http_server::routing::RoutingService::new(
@@ -298,6 +2620,50 @@ impl std::fmt::Display for MissingOperationsError {
 impl std::error::Error for MissingOperationsError {}
 
 mod request_specs {
+    pub(super) fn check_outbound() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
+        ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
+                    ::http_1x::Method::POST,
+                    ::aws_smithy_http_server::routing::request_spec::UriSpec::new(
+                        ::aws_smithy_http_server::routing::request_spec::PathAndQuerySpec::new(
+                            ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("check-outbound")),
+]),
+                            ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
+])
+                        )
+                    ),
+                )
+    }
+    pub(super) fn create_issue() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
+        ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
+                    ::http_1x::Method::POST,
+                    ::aws_smithy_http_server::routing::request_spec::UriSpec::new(
+                        ::aws_smithy_http_server::routing::request_spec::PathAndQuerySpec::new(
+                            ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("issues")),
+]),
+                            ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
+])
+                        )
+                    ),
+                )
+    }
+    pub(super) fn get_company_owners(
+    ) -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
+        ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
+                    ::http_1x::Method::GET,
+                    ::aws_smithy_http_server::routing::request_spec::UriSpec::new(
+                        ::aws_smithy_http_server::routing::request_spec::PathAndQuerySpec::new(
+                            ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("settings")),
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("company-owners")),
+]),
+                            ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
+])
+                        )
+                    ),
+                )
+    }
     pub(super) fn get_health() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
         ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
                     ::http_1x::Method::GET,
@@ -312,9 +2678,148 @@ mod request_specs {
                     ),
                 )
     }
+    pub(super) fn get_issue() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
+        ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
+                    ::http_1x::Method::GET,
+                    ::aws_smithy_http_server::routing::request_spec::UriSpec::new(
+                        ::aws_smithy_http_server::routing::request_spec::PathAndQuerySpec::new(
+                            ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("issues")),
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Label,
+]),
+                            ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
+])
+                        )
+                    ),
+                )
+    }
+    pub(super) fn link_issue() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
+        ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
+                    ::http_1x::Method::PUT,
+                    ::aws_smithy_http_server::routing::request_spec::UriSpec::new(
+                        ::aws_smithy_http_server::routing::request_spec::PathAndQuerySpec::new(
+                            ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("issues")),
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Label,
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("links")),
+]),
+                            ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
+])
+                        )
+                    ),
+                )
+    }
+    pub(super) fn list_issues() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
+        ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
+                    ::http_1x::Method::GET,
+                    ::aws_smithy_http_server::routing::request_spec::UriSpec::new(
+                        ::aws_smithy_http_server::routing::request_spec::PathAndQuerySpec::new(
+                            ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("issues")),
+]),
+                            ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
+])
+                        )
+                    ),
+                )
+    }
+    pub(super) fn lower_issue() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
+        ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
+                    ::http_1x::Method::POST,
+                    ::aws_smithy_http_server::routing::request_spec::UriSpec::new(
+                        ::aws_smithy_http_server::routing::request_spec::PathAndQuerySpec::new(
+                            ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("issues")),
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Label,
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("lower")),
+]),
+                            ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
+])
+                        )
+                    ),
+                )
+    }
+    pub(super) fn put_external_ref() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec
+    {
+        ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
+                    ::http_1x::Method::PUT,
+                    ::aws_smithy_http_server::routing::request_spec::UriSpec::new(
+                        ::aws_smithy_http_server::routing::request_spec::PathAndQuerySpec::new(
+                            ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("external-refs")),
+]),
+                            ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
+])
+                        )
+                    ),
+                )
+    }
+    pub(super) fn raise_issue() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
+        ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
+                    ::http_1x::Method::POST,
+                    ::aws_smithy_http_server::routing::request_spec::UriSpec::new(
+                        ::aws_smithy_http_server::routing::request_spec::PathAndQuerySpec::new(
+                            ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("issues")),
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Label,
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("raise")),
+]),
+                            ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
+])
+                        )
+                    ),
+                )
+    }
+    pub(super) fn set_company_owners(
+    ) -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
+        ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
+                    ::http_1x::Method::PUT,
+                    ::aws_smithy_http_server::routing::request_spec::UriSpec::new(
+                        ::aws_smithy_http_server::routing::request_spec::PathAndQuerySpec::new(
+                            ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("settings")),
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("company-owners")),
+]),
+                            ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
+])
+                        )
+                    ),
+                )
+    }
+    pub(super) fn unlink_issue() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
+        ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
+                    ::http_1x::Method::POST,
+                    ::aws_smithy_http_server::routing::request_spec::UriSpec::new(
+                        ::aws_smithy_http_server::routing::request_spec::PathAndQuerySpec::new(
+                            ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("issues")),
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Label,
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("unlink")),
+]),
+                            ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
+])
+                        )
+                    ),
+                )
+    }
+    pub(super) fn update_issue() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
+        ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
+                    ::http_1x::Method::PATCH,
+                    ::aws_smithy_http_server::routing::request_spec::UriSpec::new(
+                        ::aws_smithy_http_server::routing::request_spec::PathAndQuerySpec::new(
+                            ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("issues")),
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Label,
+]),
+                            ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
+])
+                        )
+                    ),
+                )
+    }
 }
 
-/// CEO と AI だけが使う、手元の課題の置き場のサーバー。 - URL は `http://127.0.0.1:8811/`。 - 受けるのは、`Host` が 127.0.0.1・localhost の要求だけ。`Origin` の付いた書く要求も断る（どちらも 403）。 - 本文を読めない時は、どの操作も 400（型は `SerializationException`）。 - 本文は 4 MiB まで（413）。5 秒で答えられなければ 503。 - 誤りの答えは、header `X-Amzn-Errortype` に型の名、本文に `{"message": …}`。
+/// CEO と AI だけが使う、手元の課題の置き場のサーバー。 - URL は `http://127.0.0.1:8811/`。 - 受けるのは、`Host` が 127.0.0.1・localhost の要求だけ。`Origin` の付いた書く要求も断る（どちらも 403）。 - 本文を読めない時は、どの操作も 400（型は `SerializationException`）。 - 本文は 4 MiB まで（413）。5 秒で答えられなければ 503。 - 誤りの答えは、header `X-Amzn-Errortype` に型の名、本文に `{"message": …}`。 - 課題の番号は `local-&lt;数&gt;`。受ける時は大文字・小文字を問わず、返す時はいつも小文字。 - 書く操作の `actor` は、書いた人の名（roster が送る CEO・メンバーのセッションの名）。local-issues は名を確かめない （CEO だけに許す操作の見分けは roster がする）。 - local-issues は外（Jira・GitHub）へつながらない。外の課題の写しは roster が読んで送る（`PutExternalRef`）。
 ///
 /// See the [root](crate) documentation for more information.
 #[derive(Clone)]
@@ -343,7 +2848,19 @@ impl LocalIssues<()> {
         config: LocalIssuesConfig<L, HttpPl, ModelPl>,
     ) -> LocalIssuesBuilder<Body, L, HttpPl, ModelPl> {
         LocalIssuesBuilder {
+            check_outbound: None,
+            create_issue: None,
+            get_company_owners: None,
             get_health: None,
+            get_issue: None,
+            link_issue: None,
+            list_issues: None,
+            lower_issue: None,
+            put_external_ref: None,
+            raise_issue: None,
+            set_company_owners: None,
+            unlink_issue: None,
+            update_issue: None,
             layer: config.layers,
             http_plugin: config.http_plugins,
             model_plugin: config.model_plugins,
@@ -371,7 +2888,19 @@ impl LocalIssues<()> {
         model_plugin: ModelPl,
     ) -> LocalIssuesBuilder<Body, ::tower::layer::util::Identity, HttpPl, ModelPl> {
         LocalIssuesBuilder {
+            check_outbound: None,
+            create_issue: None,
+            get_company_owners: None,
             get_health: None,
+            get_issue: None,
+            link_issue: None,
+            list_issues: None,
+            lower_issue: None,
+            put_external_ref: None,
+            raise_issue: None,
+            set_company_owners: None,
+            unlink_issue: None,
+            update_issue: None,
             layer: ::tower::layer::util::Identity::new(),
             http_plugin,
             model_plugin,
@@ -494,25 +3023,159 @@ where
 #[allow(clippy::enum_variant_names)]
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum Operation {
+    CheckOutbound,
+    CreateIssue,
+    GetCompanyOwners,
     GetHealth,
+    GetIssue,
+    LinkIssue,
+    ListIssues,
+    LowerIssue,
+    PutExternalRef,
+    RaiseIssue,
+    SetCompanyOwners,
+    UnlinkIssue,
+    UpdateIssue,
 }
 
 impl Operation {
     /// Returns the [operations](https://smithy.io/2.0/spec/service-types.html#operation) [`ShapeId`](::aws_smithy_http_server::shape_id::ShapeId).
     pub fn shape_id(&self) -> ::aws_smithy_http_server::shape_id::ShapeId {
         match self {
+            Operation::CheckOutbound => ::aws_smithy_http_server::shape_id::ShapeId::new(
+                "dev.localissues#CheckOutbound",
+                "dev.localissues",
+                "CheckOutbound",
+            ),
+            Operation::CreateIssue => ::aws_smithy_http_server::shape_id::ShapeId::new(
+                "dev.localissues#CreateIssue",
+                "dev.localissues",
+                "CreateIssue",
+            ),
+            Operation::GetCompanyOwners => ::aws_smithy_http_server::shape_id::ShapeId::new(
+                "dev.localissues#GetCompanyOwners",
+                "dev.localissues",
+                "GetCompanyOwners",
+            ),
             Operation::GetHealth => ::aws_smithy_http_server::shape_id::ShapeId::new(
                 "dev.localissues#GetHealth",
                 "dev.localissues",
                 "GetHealth",
             ),
+            Operation::GetIssue => ::aws_smithy_http_server::shape_id::ShapeId::new(
+                "dev.localissues#GetIssue",
+                "dev.localissues",
+                "GetIssue",
+            ),
+            Operation::LinkIssue => ::aws_smithy_http_server::shape_id::ShapeId::new(
+                "dev.localissues#LinkIssue",
+                "dev.localissues",
+                "LinkIssue",
+            ),
+            Operation::ListIssues => ::aws_smithy_http_server::shape_id::ShapeId::new(
+                "dev.localissues#ListIssues",
+                "dev.localissues",
+                "ListIssues",
+            ),
+            Operation::LowerIssue => ::aws_smithy_http_server::shape_id::ShapeId::new(
+                "dev.localissues#LowerIssue",
+                "dev.localissues",
+                "LowerIssue",
+            ),
+            Operation::PutExternalRef => ::aws_smithy_http_server::shape_id::ShapeId::new(
+                "dev.localissues#PutExternalRef",
+                "dev.localissues",
+                "PutExternalRef",
+            ),
+            Operation::RaiseIssue => ::aws_smithy_http_server::shape_id::ShapeId::new(
+                "dev.localissues#RaiseIssue",
+                "dev.localissues",
+                "RaiseIssue",
+            ),
+            Operation::SetCompanyOwners => ::aws_smithy_http_server::shape_id::ShapeId::new(
+                "dev.localissues#SetCompanyOwners",
+                "dev.localissues",
+                "SetCompanyOwners",
+            ),
+            Operation::UnlinkIssue => ::aws_smithy_http_server::shape_id::ShapeId::new(
+                "dev.localissues#UnlinkIssue",
+                "dev.localissues",
+                "UnlinkIssue",
+            ),
+            Operation::UpdateIssue => ::aws_smithy_http_server::shape_id::ShapeId::new(
+                "dev.localissues#UpdateIssue",
+                "dev.localissues",
+                "UpdateIssue",
+            ),
         }
     }
+}
+impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::CheckOutbound>
+    for LocalIssues<L>
+{
+    const VALUE: Operation = Operation::CheckOutbound;
+}
+impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::CreateIssue>
+    for LocalIssues<L>
+{
+    const VALUE: Operation = Operation::CreateIssue;
+}
+impl<L>
+    ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::GetCompanyOwners>
+    for LocalIssues<L>
+{
+    const VALUE: Operation = Operation::GetCompanyOwners;
 }
 impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::GetHealth>
     for LocalIssues<L>
 {
     const VALUE: Operation = Operation::GetHealth;
+}
+impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::GetIssue>
+    for LocalIssues<L>
+{
+    const VALUE: Operation = Operation::GetIssue;
+}
+impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::LinkIssue>
+    for LocalIssues<L>
+{
+    const VALUE: Operation = Operation::LinkIssue;
+}
+impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::ListIssues>
+    for LocalIssues<L>
+{
+    const VALUE: Operation = Operation::ListIssues;
+}
+impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::LowerIssue>
+    for LocalIssues<L>
+{
+    const VALUE: Operation = Operation::LowerIssue;
+}
+impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::PutExternalRef>
+    for LocalIssues<L>
+{
+    const VALUE: Operation = Operation::PutExternalRef;
+}
+impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::RaiseIssue>
+    for LocalIssues<L>
+{
+    const VALUE: Operation = Operation::RaiseIssue;
+}
+impl<L>
+    ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::SetCompanyOwners>
+    for LocalIssues<L>
+{
+    const VALUE: Operation = Operation::SetCompanyOwners;
+}
+impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::UnlinkIssue>
+    for LocalIssues<L>
+{
+    const VALUE: Operation = Operation::UnlinkIssue;
+}
+impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::UpdateIssue>
+    for LocalIssues<L>
+{
+    const VALUE: Operation = Operation::UpdateIssue;
 }
 
 impl<S> ::aws_smithy_http_server::service::ServiceShape for LocalIssues<S> {
@@ -658,16 +3321,16 @@ impl<L, H, M> LocalIssuesConfigBuilder<L, H, M> {
 ///
 /// ```rust
 /// scope! {
-///     /// Includes [`GetHealth`], excluding all other operations.
+///     /// Includes [`CheckOutbound`], excluding all other operations.
 ///     struct ScopeA {
-///         includes: [GetHealth]
+///         includes: [CheckOutbound]
 ///     }
 /// }
 ///
 /// scope! {
-///     /// Excludes [`GetHealth`], excluding all other operations.
+///     /// Excludes [`CheckOutbound`], excluding all other operations.
 ///     struct ScopeB {
-///         excludes: [GetHealth]
+///         excludes: [CheckOutbound]
 ///     }
 /// }
 ///
@@ -677,8 +3340,8 @@ impl<L, H, M> LocalIssuesConfigBuilder<L, H, M> {
 /// # impl<S, Op, T> Plugin<S, Op, T> for MockPlugin { type Output = u32; fn apply(&self, input: T) -> u32 { 3 } }
 /// # let scoped_a = Scoped::new::<ScopeA>(MockPlugin);
 /// # let scoped_b = Scoped::new::<ScopeB>(MockPlugin);
-/// # let a = Plugin::<(), local_issues_sdk::operation_shape::GetHealth, u64>::apply(&scoped_a, 6);
-/// # let b = Plugin::<(), local_issues_sdk::operation_shape::GetHealth, u64>::apply(&scoped_b, 6);
+/// # let a = Plugin::<(), local_issues_sdk::operation_shape::CheckOutbound, u64>::apply(&scoped_a, 6);
+/// # let b = Plugin::<(), local_issues_sdk::operation_shape::CheckOutbound, u64>::apply(&scoped_b, 6);
 /// # assert_eq!(a, 3_u32);
 /// # assert_eq!(b, 6_u64);
 /// ```
@@ -702,6 +3365,33 @@ macro_rules! scope {
                         scope! { @ $ name, $ contains ($($ member)*) () ($($ temp)*) }
                     };
 
+                        // CheckOutbound match found, pop from both `member` and `not_member`
+                        (@ $ name: ident, $ contains: ident (CheckOutbound $($ member: ident)*) ($($ temp: ident)*) (CheckOutbound $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
+                        };
+                        // CheckOutbound match not found, pop from `not_member` into `temp` stack
+                        (@ $ name: ident, $ contains: ident (CheckOutbound $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains (CheckOutbound $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
+                        };
+
+                        // CreateIssue match found, pop from both `member` and `not_member`
+                        (@ $ name: ident, $ contains: ident (CreateIssue $($ member: ident)*) ($($ temp: ident)*) (CreateIssue $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
+                        };
+                        // CreateIssue match not found, pop from `not_member` into `temp` stack
+                        (@ $ name: ident, $ contains: ident (CreateIssue $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains (CreateIssue $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
+                        };
+
+                        // GetCompanyOwners match found, pop from both `member` and `not_member`
+                        (@ $ name: ident, $ contains: ident (GetCompanyOwners $($ member: ident)*) ($($ temp: ident)*) (GetCompanyOwners $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
+                        };
+                        // GetCompanyOwners match not found, pop from `not_member` into `temp` stack
+                        (@ $ name: ident, $ contains: ident (GetCompanyOwners $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains (GetCompanyOwners $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
+                        };
+
                         // GetHealth match found, pop from both `member` and `not_member`
                         (@ $ name: ident, $ contains: ident (GetHealth $($ member: ident)*) ($($ temp: ident)*) (GetHealth $($ not_member: ident)*)) => {
                             scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
@@ -709,6 +3399,87 @@ macro_rules! scope {
                         // GetHealth match not found, pop from `not_member` into `temp` stack
                         (@ $ name: ident, $ contains: ident (GetHealth $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
                             scope! { @ $ name, $ contains (GetHealth $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
+                        };
+
+                        // GetIssue match found, pop from both `member` and `not_member`
+                        (@ $ name: ident, $ contains: ident (GetIssue $($ member: ident)*) ($($ temp: ident)*) (GetIssue $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
+                        };
+                        // GetIssue match not found, pop from `not_member` into `temp` stack
+                        (@ $ name: ident, $ contains: ident (GetIssue $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains (GetIssue $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
+                        };
+
+                        // LinkIssue match found, pop from both `member` and `not_member`
+                        (@ $ name: ident, $ contains: ident (LinkIssue $($ member: ident)*) ($($ temp: ident)*) (LinkIssue $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
+                        };
+                        // LinkIssue match not found, pop from `not_member` into `temp` stack
+                        (@ $ name: ident, $ contains: ident (LinkIssue $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains (LinkIssue $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
+                        };
+
+                        // ListIssues match found, pop from both `member` and `not_member`
+                        (@ $ name: ident, $ contains: ident (ListIssues $($ member: ident)*) ($($ temp: ident)*) (ListIssues $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
+                        };
+                        // ListIssues match not found, pop from `not_member` into `temp` stack
+                        (@ $ name: ident, $ contains: ident (ListIssues $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains (ListIssues $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
+                        };
+
+                        // LowerIssue match found, pop from both `member` and `not_member`
+                        (@ $ name: ident, $ contains: ident (LowerIssue $($ member: ident)*) ($($ temp: ident)*) (LowerIssue $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
+                        };
+                        // LowerIssue match not found, pop from `not_member` into `temp` stack
+                        (@ $ name: ident, $ contains: ident (LowerIssue $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains (LowerIssue $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
+                        };
+
+                        // PutExternalRef match found, pop from both `member` and `not_member`
+                        (@ $ name: ident, $ contains: ident (PutExternalRef $($ member: ident)*) ($($ temp: ident)*) (PutExternalRef $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
+                        };
+                        // PutExternalRef match not found, pop from `not_member` into `temp` stack
+                        (@ $ name: ident, $ contains: ident (PutExternalRef $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains (PutExternalRef $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
+                        };
+
+                        // RaiseIssue match found, pop from both `member` and `not_member`
+                        (@ $ name: ident, $ contains: ident (RaiseIssue $($ member: ident)*) ($($ temp: ident)*) (RaiseIssue $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
+                        };
+                        // RaiseIssue match not found, pop from `not_member` into `temp` stack
+                        (@ $ name: ident, $ contains: ident (RaiseIssue $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains (RaiseIssue $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
+                        };
+
+                        // SetCompanyOwners match found, pop from both `member` and `not_member`
+                        (@ $ name: ident, $ contains: ident (SetCompanyOwners $($ member: ident)*) ($($ temp: ident)*) (SetCompanyOwners $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
+                        };
+                        // SetCompanyOwners match not found, pop from `not_member` into `temp` stack
+                        (@ $ name: ident, $ contains: ident (SetCompanyOwners $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains (SetCompanyOwners $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
+                        };
+
+                        // UnlinkIssue match found, pop from both `member` and `not_member`
+                        (@ $ name: ident, $ contains: ident (UnlinkIssue $($ member: ident)*) ($($ temp: ident)*) (UnlinkIssue $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
+                        };
+                        // UnlinkIssue match not found, pop from `not_member` into `temp` stack
+                        (@ $ name: ident, $ contains: ident (UnlinkIssue $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains (UnlinkIssue $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
+                        };
+
+                        // UpdateIssue match found, pop from both `member` and `not_member`
+                        (@ $ name: ident, $ contains: ident (UpdateIssue $($ member: ident)*) ($($ temp: ident)*) (UpdateIssue $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
+                        };
+                        // UpdateIssue match not found, pop from `not_member` into `temp` stack
+                        (@ $ name: ident, $ contains: ident (UpdateIssue $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains (UpdateIssue $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
                         };
 
                     (
@@ -725,7 +3496,7 @@ macro_rules! scope {
                                 excludes: []
                             }
                         }
-                        scope! { @ $ name, False ($($ include)*) () (GetHealth) }
+                        scope! { @ $ name, False ($($ include)*) () (CheckOutbound CreateIssue GetCompanyOwners GetHealth GetIssue LinkIssue ListIssues LowerIssue PutExternalRef RaiseIssue SetCompanyOwners UnlinkIssue UpdateIssue) }
                     };
                     (
                         $(#[$ attrs:meta])*
@@ -742,6 +3513,6 @@ macro_rules! scope {
                                 excludes: [$($ exclude),*]
                             }
                         }
-                        scope! { @ $ name, True ($($ exclude)*) () (GetHealth) }
+                        scope! { @ $ name, True ($($ exclude)*) () (CheckOutbound CreateIssue GetCompanyOwners GetHealth GetIssue LinkIssue ListIssues LowerIssue PutExternalRef RaiseIssue SetCompanyOwners UnlinkIssue UpdateIssue) }
                     };
                 }

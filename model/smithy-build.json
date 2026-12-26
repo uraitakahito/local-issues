@@ -32,7 +32,13 @@
       "tags": true,
       "jsonAdd": {
         "/tags": [
-          { "name": "動いているか", "description": "サーバーが動いているか。" }
+          { "name": "動いているか", "description": "サーバーが動いているか。" },
+          { "name": "課題", "description": "ローカルの課題を足す・読む・変える。" },
+          { "name": "結び", "description": "課題を、別の課題・roster の課題・外の課題に結ぶ。" },
+          { "name": "上げた印", "description": "CEO が先に始める物として指した印。" },
+          { "name": "外の課題の写し", "description": "roster が読んだ Jira・GitHub の課題の Key・URL・題・状態。" },
+          { "name": "外へ出す字の当て", "description": "外へ出す字がローカルの課題を写していないか。" },
+          { "name": "設定", "description": "会社の GitHub の owner の一覧。" }
         ]
       }
     }
