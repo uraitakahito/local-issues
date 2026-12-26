@@ -127,8 +127,8 @@ impl Db {
         })
     }
 
-    /// 読む接続の pool（読むだけの接続）。
-    pub(crate) fn read(&self) -> &SqlitePool {
+    /// 読む接続の pool（読むだけの接続）。試験も、控えを作れなくするために接続をみな握る（crate の外から呼ぶ）。
+    pub fn read(&self) -> &SqlitePool {
         &self.read
     }
 
