@@ -1,8 +1,8 @@
 # 変えたこと
 
-## 未公開
+## 0.2.0
 
-- **API を替える**（0.2.0。AI-119 の brief-34）: 外へ出す字の当てを、会社の owner の一覧（当てる先）から、出してよい owner の一覧（当てずに通す先）に替えた。`GetCompanyOwners`・`SetCompanyOwners`（`/settings/company-owners`）を外し、読む `GetAllowedOwners`（`GET /settings/allowed-owners`。一覧と最後に変えた時刻・道）を足した。一覧を書くのは host の口でなく、container の中だけの unix socket（`LOCAL_ISSUES_ADMIN_SOCKET`。既定 `/run/local-issues/admin.sock`・600）と、それへ送る CLI `local-issues-server allowed-owners set <名…>` だけ。`CheckOutbound` の答えの `ownersSet` を `allowedSet` に替えた。`CheckOutbound` は、的の repo の owner が一覧に在る時だけ当てず、ほか（一覧に無い owner・`repo` が無い・`gist`・一覧が空）はいつも当てる。
+- **API を替える**（AI-119 の brief-34・brief-41）: 外へ出す字の当てを、会社の owner の一覧（当てる先）から、出してよい owner の一覧（当てずに通す先）に替えた。`GetCompanyOwners`・`SetCompanyOwners`（`/settings/company-owners`）を外し、読む `GetAllowedOwners`（`GET /settings/allowed-owners`。一覧と最後に変えた時刻・道）を足した。一覧を書くのは host の口でなく、container の中だけの unix socket（`LOCAL_ISSUES_ADMIN_SOCKET`。既定 `/run/local-issues/admin.sock`・600）と、それへ送る CLI `local-issues-server allowed-owners set <名…>` だけ。`CheckOutbound` の答えの `ownersSet` を `allowedSet` に替えた。`CheckOutbound` は、的の repo の owner が一覧に在る時だけ当てず、ほか（一覧に無い owner・`repo` が無い・`gist`・一覧が空）はいつも当てる。
 - 起こす時の環境変数 `LOCAL_ISSUES_ALLOWED_OWNERS`（`,` 区切り）: 一覧の行がまだ無い時だけ入れる（起こし直しても、後で替えた一覧を戻さない）。0.1.0 の会社の owner の行は読まなくなる（消さないので、0.1.0 へ戻せる）。
 - roster の設定（`.claude/roles/config.jsonc`）の `local-issues` の環境に、host を起こし直した後に `roster setup` が起こす `start`・確かめる `healthz`・版を比べる `version` を足した（AI-119 の段 4）。
 - 定義の `Unavailable` の文に、書く操作の 503 の読み方（書けたか分からない・`CreateIssue` と `UnlinkIssue` の送り直し）を足した（文だけ。形は変えない）。
