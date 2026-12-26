@@ -12,6 +12,9 @@
 | 書き方 | `cargo fmt --all --check` | push の前（roster push）と CI |
 | lint | `cargo clippy --locked --all-targets -- -D warnings` | push の前と CI |
 | 試験 | `cargo test --locked` | push の前と CI |
+| 骨の試験（定義の例から作った protocol の試験） | `cargo test --locked -p local_issues_sdk` | CI |
+| 定義と生成した物が合うか | `ci/gen.sh --check` | CI |
+| 定義が出した版から壊れていないか | `ci/gen.sh --diff` | CI |
 | 本 | `mdbook build docs` | push の前と CI |
 | 弱点と license | `cargo deny check advisories licenses` | CI（PR ごとと週に 1 度） |
 
@@ -26,8 +29,16 @@ push の前に流す物は `.claude/roles/config.jsonc` の `push` の欄に書�
 | crate | 中身 |
 |---|---|
 | `crates/core`（`local_issues_core`） | ローカルの課題の番号（`local-12`）と、結ぶ相手の Key（Jira・GitHub・roster）の読み。DB も網も持たない |
+| `crates/server`（`local-issues`。binary `local-issues-server`） | server。生成した骨に処理を入れ、守りの層（`Host`・`Origin`・本文の上限・時間切れ）を前に掛ける。DB は SQLite（`crates/server/migrations/`）で、file は 600 |
+| `crates/local-issues-sdk`（`local_issues_sdk`） | Smithy の定義 `model/` から smithy-rs が作った server の骨。手で直さない |
 
-server と Smithy から作る骨は、後の段で足す。
+## 定義と生成
+
+API は `model/model/local-issues.smithy` に Smithy で書く。定義を変えたら `ci/gen.sh` を流し、作り直した骨（`crates/local-issues-sdk/`）と OpenAPI（`docs/src/api-reference/local-issues.openapi.json`）を一緒に commit する。CI の `ci/gen.sh --check` が、入れてある物と定義が合うかを見る。
+
+- 呼ぶ側（roster）の client は、roster の `cli/gen/gen.sh` が release の tag の定義から作る。
+- 生成器（`model/smithy-build.json` の Maven の依存）を変えたら、`ci/gen.sh --lock` で `model/smithy-lock.json` を作り直して一緒に commit する。
+- 要る物: curl・unzip・jq・shasum・rustfmt（Smithy の CLI は JRE を同梱しているので、Java は要らない）。
 
 ## 作る段
 

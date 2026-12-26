@@ -1,8 +1,13 @@
 # CEO と AI だけが使う、手元の課題の置き場のサーバー（local-issues）。
-# 番号と Key の読みなどの純粋な計算は crates/core。server と Smithy から作る骨は、後の段で足す（AI-119 の plan-6）。
+# 番号と Key の読みなどの純粋な計算は crates/core。server は crates/server（binary local-issues-server）。
+# Smithy の定義 model/ から作った server の骨は crates/local-issues-sdk/（ci/gen.sh で作る）。
 [workspace]
-members = ["crates/core"]
+members = ["crates/core", "crates/server", "crates/local-issues-sdk"]
 resolver = "3"
+# 生成した crate は手で直さないので、既定の cargo の命令（clippy・test）からは外す。
+# 骨の中の、定義の例から作った試験（protocol の試験）は、CI が `cargo test --locked -p local_issues_sdk` で流す。
+# fmt は生成器が整えた物を、CI の `cargo fmt --all --check` が見る。
+default-members = ["crates/core", "crates/server"]
 
 [workspace.package]
 # 版はここだけに書く（release の workflow が、この file の初めの `version = "…"` の行を tag と突き合わせる。AI-119 の段 3 で足す）。
