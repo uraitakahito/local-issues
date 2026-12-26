@@ -147,6 +147,45 @@ fn decimal(s: &str) -> Option<u64> {
     s.parse().ok()
 }
 
+/// 字の中の `local-<数>` を、出た順に拾う（大文字・小文字を問わない。在る課題かは見ない）。
+/// 前と後ろが英字・数字の所（`xlocal-1`・`local-1a` など）は番号の字と見ない。`-`・`_`・`.`・`/` は区切りと見て拾う
+/// （branch・file・見出しの名に入れた形 `local-12-fix`・`fix-local-12`・`notes_local-5.md` も、外へ写した番号として当てる）。
+/// 外へ出す字がローカルの課題を写していないかを当てるのに使う。
+pub fn find_local_numbers(text: &str) -> Vec<LocalNumber> {
+    let bytes = text.as_bytes();
+    let word = |b: u8| b.is_ascii_alphanumeric();
+    let mut found = Vec::new();
+    let mut i = 0;
+    while i + LOCAL_PREFIX.len() < bytes.len() {
+        let head = &bytes[i..i + LOCAL_PREFIX.len()];
+        if !head.eq_ignore_ascii_case(LOCAL_PREFIX.as_bytes()) || (i > 0 && word(bytes[i - 1])) {
+            i += 1;
+            continue;
+        }
+        let start = i + LOCAL_PREFIX.len();
+        let end = start
+            + bytes[start..]
+                .iter()
+                .take_while(|b| b.is_ascii_digit())
+                .count();
+        let tail_ok = end == bytes.len() || !word(bytes[end]);
+        // 数の字は ASCII なので、start..end は字の境。
+        if end > start
+            && tail_ok
+            && let Some(n) = decimal(&text[start..end]).and_then(LocalNumber::new)
+        {
+            found.push(n);
+        }
+        i = end.max(i + 1);
+    }
+    found
+}
+
+/// GitHub の owner の名か（英数字と - と _。頭と終わりは - でない。39 字まで）。会社の owner の一覧の名を確かめるのに使う。
+pub fn is_github_owner(s: &str) -> bool {
+    github_owner(s)
+}
+
 /// GitHub の owner の名（英数字と - と _。頭と終わりは - でない。39 字まで。_ は Enterprise Managed Users の利用者の名）。
 fn github_owner(s: &str) -> bool {
     (1..=39).contains(&s.len())
@@ -177,6 +216,37 @@ fn roster_key(s: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn numbers(text: &str) -> Vec<u64> {
+        find_local_numbers(text)
+            .into_iter()
+            .map(LocalNumber::get)
+            .collect()
+    }
+
+    #[test]
+    fn find_local_numbers_reads_any_case() {
+        assert_eq!(numbers("see local-1 and LOCAL-23, Local-4."), [1, 23, 4]);
+        assert_eq!(numbers("local-7"), [7]);
+        assert_eq!(numbers("（local-8）を見る"), [8]);
+        assert_eq!(numbers("`local-9`"), [9]);
+    }
+
+    #[test]
+    fn find_local_numbers_reads_names() {
+        assert_eq!(
+            numbers("local-12-fix-login fix-local-13 notes_local-5.md a-local-6 feature/LOCAL-7"),
+            [12, 13, 5, 6, 7]
+        );
+        assert_eq!(numbers("local-12-3"), [12]);
+    }
+
+    #[test]
+    fn find_local_numbers_skips_other_words() {
+        assert!(numbers("xlocal-1 local-1a local-0 local-01 local- 9local-2").is_empty());
+        assert!(numbers("").is_empty());
+        assert!(numbers("local").is_empty());
+    }
 
     #[test]
     fn local_number_reads_any_case_and_prints_lowercase() {

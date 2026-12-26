@@ -17,6 +17,10 @@ create table issues (
     raised_by text,
     raised_words text,
     raised_reason text,
+    -- 待ちの長さと種類（先回りして片付けられる課題の、待つ物）。種類と分はそろって在るか、そろって無い。
+    wait_kind text check (wait_kind in ('build', 'deploy')),
+    wait_minutes integer check (wait_minutes between 1 and 1440),
+    check ((wait_kind is null) = (wait_minutes is null)),
     check ((raised_at is null) = (raised_by is null) and (raised_at is null) = (raised_words is null)),
     check (raised_at is not null or raised_reason is null)
 ) strict;

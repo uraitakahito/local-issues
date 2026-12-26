@@ -11,7 +11,7 @@ local-issues は、公開済みの image を Docker などの container ラン�
 |---|---|
 | image | `ghcr.io/uraitakahito/local-issues:v<version>`（[release](https://github.com/uraitakahito/local-issues/releases) に digest がある。arm64 だけなので、arm64 の host で動かす） |
 | container | `local-issues.box`（`127.0.0.1:8811` → 中の 8080。メモリは 200 MiB（Apple Container で付けられる下限）、CPU は 1） |
-| URL | host の roster からは `http://127.0.0.1:8811/`（API は `/api/`）。同じ network の container（画面 local-issues-view）からは `http://local-issues.box:8080/` に `Host: 127.0.0.1` を付けて |
+| URL | host の roster からは `http://127.0.0.1:8811/`（道は [API の決まり](api.md)。控えの道だけ `/api/backup`）。同じ network の container（画面 local-issues-view）からは `http://local-issues.box:8080/` に `Host: 127.0.0.1` を付けて |
 | DB | 名前つきの volume `local-issues-data-v1`（中の `/data/local-issues.db`。file は 600）。host の folder は mount しない |
 | 設定 | 環境変数 `LOCAL_ISSUES_DB`（既定 `/data/local-issues.db`）・`LOCAL_ISSUES_LISTEN`（既定 `0.0.0.0:8080`）。image の既定のままでよい |
 | 外へのつながり | 無い。Jira・GitHub の課題は roster が読み、写し（Key・URL・題・状態）を渡す |
@@ -74,7 +74,7 @@ container start local-issues.box
 
 1. [CHANGELOG.md](https://github.com/uraitakahito/local-issues/blob/main/CHANGELOG.md) で、API と移行の SQL が変わるかを見る（移行が足されたバージョンは、当てた後に前のバージョンへ戻せない）。
 2. 新しいバージョンの image を pull し、digest を release の値と見比べる（「初めて起こす」の `container image pull` と `container image inspect` の行のバージョンを替えて打つ）。
-3. DB の写しを取る（取り方は、控えの道を足す 0.1.0 で書く）。
+3. 「控えを取る」をする。
 4. 止めて、container を消し、新しいバージョンで起こす。volume はそのまま付くので、data は残る。
 
    ```sh
@@ -83,8 +83,41 @@ container start local-issues.box
    container run -d --name local-issues.box -p 127.0.0.1:8811:8080 -v local-issues-data-v1:/data -m 200M --cpus 1 ghcr.io/uraitakahito/local-issues:v<新しいバージョン>
    ```
 
-5. 「確かめる」をする。駄目なら、`container stop local-issues.box`・`container rm local-issues.box` の後、前のバージョンで `container run` を打つ（移行が足されていなければ、同じ volume で起きる。足されていたら、3 の写しを戻す）。
+5. 「確かめる」をする。駄目なら、`container stop local-issues.box`・`container rm local-issues.box` の後、前のバージョンで `container run` を打つ（移行が足されていなければ、同じ volume で起きる。足されていたら、3 の控えから戻す。「控えから戻す」）。
 6. 古い image は `container image rm` で消す。
+
+## 控えを取る
+
+**バージョンを上げる前と、volume に触る前**に取る。動かしたまま取れる（`GET /api/backup`。定義の外の手の道）。
+
+```sh
+mkdir -p -m 700 ~/local-issues-backups
+B=~/local-issues-backups/local-issues-$(date +%Y%m%d-%H%M).db
+(umask 077 && curl -fsS -o "$B" http://127.0.0.1:8811/api/backup)
+sqlite3 "$B" 'select count(*) from issues'    # 開けて、課題の数が合うか
+```
+
+- 置き場は `~/local-issues-backups/`（無ければ本人だけが入れる 700 で作る）。file は `umask 077` で、作る時から本人だけが読める 600 にする（中身は課題の題・本文・上げた印の CEO の言葉・会社の owner の一覧）。
+- 名に日時を入れるのは、取り直した時に前の物を上書きしないため。
+- 控えは、repo・CI・共有の folder に置かない。
+
+## 控えから戻す
+
+volume を失った・DB が壊れた時。戻す間、課題を読み書きできない。
+
+```sh
+container stop local-issues.box
+container run --rm \
+  -v local-issues-data-v1:/data -v "$HOME/local-issues-backups:/in:ro" \
+  public.ecr.aws/docker/library/rust:1.100.0-alpine \
+  sh -c 'rm -f /data/local-issues.db-wal /data/local-issues.db-shm && cp /in/local-issues-<日時>.db /data/local-issues.db'
+container start local-issues.box
+```
+
+- 動かす image は空で `cp` も無いので、file を volume に入れる時だけ、shell のある image を借りる（上は `Containerfile` の build の段と同じ物。何でもよい）。
+- 入れた file の形は、server が開く時に 600 に直す。
+- 起こしたら「確かめる」をし、`curl -s 'http://127.0.0.1:8811/issues?maxResults=1'` で一覧の頭を見る。
+- 控えが無ければ、空の volume で起こす（ローカルの課題は戻らない。外の課題の写しは roster が読み直せる）。
 
 ## volume を消す
 

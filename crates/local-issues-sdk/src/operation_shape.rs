@@ -37,3 +37,459 @@ impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for Get
         ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
     }
 }
+
+/// 課題を 1 つ足す。番号は server が採る（同時に足しても重ならない。消した番号も使い直さない）。
+pub struct CreateIssue;
+
+impl ::aws_smithy_http_server::operation::OperationShape for CreateIssue {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.localissues#CreateIssue",
+            "dev.localissues",
+            "CreateIssue",
+        );
+
+    type Input = crate::input::CreateIssueInput;
+    type Output = crate::output::CreateIssueOutput;
+    type Error = crate::error::CreateIssueError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for CreateIssue {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// 課題を 1 つ読む（本文・結び・結んだ外の課題の写しつき）。
+pub struct GetIssue;
+
+impl ::aws_smithy_http_server::operation::OperationShape for GetIssue {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.localissues#GetIssue",
+            "dev.localissues",
+            "GetIssue",
+        );
+
+    type Input = crate::input::GetIssueInput;
+    type Output = crate::output::GetIssueOutput;
+    type Error = crate::error::GetIssueError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for GetIssue {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// 課題の一覧（本文は無い）。 - 並び: 上げた印のある課題を、上げた時刻の新しい順に頭へ。その後に残りを作った順（番号の小さい順）。読む側は並べ替えない。 - 絞り: `status`（状態）・`linkedTo`（その相手に結んだ課題。外の課題から、結んだローカルの課題を引く）。 - `nextToken` は、同じ絞りの前の答えの物を渡す（読めなければ 400）。
+pub struct ListIssues;
+
+impl ::aws_smithy_http_server::operation::OperationShape for ListIssues {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.localissues#ListIssues",
+            "dev.localissues",
+            "ListIssues",
+        );
+
+    type Input = crate::input::ListIssuesInput;
+    type Output = crate::output::ListIssuesOutput;
+    type Error = crate::error::ListIssuesError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for ListIssues {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// 課題の題・本文・状態・待ちを変える。送った欄だけを変える（1 つも無ければ 400）。 待ちを外すのは `clearExpectedWait: true`（`expectedWait` と一緒に送ると 400）。
+pub struct UpdateIssue;
+
+impl ::aws_smithy_http_server::operation::OperationShape for UpdateIssue {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.localissues#UpdateIssue",
+            "dev.localissues",
+            "UpdateIssue",
+        );
+
+    type Input = crate::input::UpdateIssueInput;
+    type Output = crate::output::UpdateIssueOutput;
+    type Error = crate::error::UpdateIssueError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for UpdateIssue {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// 課題を相手に結ぶ（同じ相手・同じ種類の結びが在れば、そのまま返す）。相手がローカルの課題なら、在る課題だけ（自分は結べない）。
+pub struct LinkIssue;
+
+impl ::aws_smithy_http_server::operation::OperationShape for LinkIssue {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.localissues#LinkIssue",
+            "dev.localissues",
+            "LinkIssue",
+        );
+
+    type Input = crate::input::LinkIssueInput;
+    type Output = crate::output::LinkIssueOutput;
+    type Error = crate::error::LinkIssueError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for LinkIssue {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// 結びを外す（無ければ 404）。
+pub struct UnlinkIssue;
+
+impl ::aws_smithy_http_server::operation::OperationShape for UnlinkIssue {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.localissues#UnlinkIssue",
+            "dev.localissues",
+            "UnlinkIssue",
+        );
+
+    type Input = crate::input::UnlinkIssueInput;
+    type Output = crate::output::UnlinkIssueOutput;
+    type Error = crate::error::UnlinkIssueError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for UnlinkIssue {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// 上げた印を付ける（CEO が、先に始める物として指した。付いていれば、時刻・誰・言葉を新しくする）。 CEO だけに許すのは roster の見分け（local-issues は誰かを確かめない）。
+pub struct RaiseIssue;
+
+impl ::aws_smithy_http_server::operation::OperationShape for RaiseIssue {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.localissues#RaiseIssue",
+            "dev.localissues",
+            "RaiseIssue",
+        );
+
+    type Input = crate::input::RaiseIssueInput;
+    type Output = crate::output::RaiseIssueOutput;
+    type Error = crate::error::RaiseIssueError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for RaiseIssue {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// 上げた印を外す（無ければ、そのまま返す）。
+pub struct LowerIssue;
+
+impl ::aws_smithy_http_server::operation::OperationShape for LowerIssue {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.localissues#LowerIssue",
+            "dev.localissues",
+            "LowerIssue",
+        );
+
+    type Input = crate::input::LowerIssueInput;
+    type Output = crate::output::LowerIssueOutput;
+    type Error = crate::error::LowerIssueError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for LowerIssue {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// roster が読んだ外の課題の写しを入れる（在れば書き替える）。受けるのは Key・URL・題・状態だけ。 道具は Key の形で決まり、GitHub の Key は小文字に寄せる。URL は `https://` で始まる物だけ。
+pub struct PutExternalRef;
+
+impl ::aws_smithy_http_server::operation::OperationShape for PutExternalRef {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.localissues#PutExternalRef",
+            "dev.localissues",
+            "PutExternalRef",
+        );
+
+    type Input = crate::input::PutExternalRefInput;
+    type Output = crate::output::PutExternalRefOutput;
+    type Error = crate::error::PutExternalRefError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for PutExternalRef {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// 外へ出す字が、ローカルの課題を写していないかを当てる（roster の guard と push が呼ぶ）。 - 当てるのは、的が会社の owner の repo（`repo` の owner が `SetCompanyOwners` の一覧に在る）か、`gist: true` の時だけ。 ほかの的では当てず、`checked` が false。 - 当たる物: 字の中の `local-&lt;数&gt;`（大文字・小文字を問わない。在る課題かは問わない）と、8 字以上の課題の題（大文字・小文字を問わない）。 - 字は本文で受け、記録にも DB にも残さない。答えも字を返さず、当たった課題の番号だけを返す。
+pub struct CheckOutbound;
+
+impl ::aws_smithy_http_server::operation::OperationShape for CheckOutbound {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.localissues#CheckOutbound",
+            "dev.localissues",
+            "CheckOutbound",
+        );
+
+    type Input = crate::input::CheckOutboundInput;
+    type Output = crate::output::CheckOutboundOutput;
+    type Error = crate::error::CheckOutboundError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for CheckOutbound {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// 会社の GitHub の owner の一覧を読む（小文字・名の順）。
+pub struct GetCompanyOwners;
+
+impl ::aws_smithy_http_server::operation::OperationShape for GetCompanyOwners {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.localissues#GetCompanyOwners",
+            "dev.localissues",
+            "GetCompanyOwners",
+        );
+
+    type Input = crate::input::GetCompanyOwnersInput;
+    type Output = crate::output::GetCompanyOwnersOutput;
+    type Error = crate::error::GetCompanyOwnersError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for GetCompanyOwners {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// 会社の GitHub の owner の一覧を書き替える（小文字に寄せ、重なりを除く。100 まで）。 CEO だけに許すのは roster の見分け。名は repo にも記録にも残さない。
+pub struct SetCompanyOwners;
+
+impl ::aws_smithy_http_server::operation::OperationShape for SetCompanyOwners {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.localissues#SetCompanyOwners",
+            "dev.localissues",
+            "SetCompanyOwners",
+        );
+
+    type Input = crate::input::SetCompanyOwnersInput;
+    type Output = crate::output::SetCompanyOwnersOutput;
+    type Error = crate::error::SetCompanyOwnersError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for SetCompanyOwners {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}

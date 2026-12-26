@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # image が、空の image の中で起き、/healthz に答え、外の Host と browser からの書き込みと大きすぎる本文を断り、
-# 止める合図で自分から終わり、同じ volume で起こし直せるかを見る。断る答えは restJson1 の形（X-Amzn-Errortype）。
-# 課題を書いて読み返す確かめは、課題の操作を足す時（0.1.0）に足す。
+# 課題を書いて読み返し、控え（/api/backup）を取れ、止める合図で自分から終わり、同じ volume で起こし直しても課題が残るかを見る。
+# 断る答えは restJson1 の形（X-Amzn-Errortype）。書く課題は作り物だけ。
 # 使い方: ci/smoke-image.sh <image>
 # container の名は smoke-local-issues にする（.claude/roles/config.jsonc の環境 local-issues の match（--name local-issues.box・
 # -v local-issues-data* など）に当てないため）。
@@ -53,6 +53,16 @@ done
 head -c $((4 * 1024 * 1024 + 1)) /dev/zero >"$tmp/large.bin"
 test "$(code -X POST -H 'Content-Type: application/json' --data-binary "@$tmp/large.bin" "$url/healthz")" = 413
 rm -f "$tmp/large.bin"
+# 課題を書いて読み返す（番号は server が採り、大文字の番号でも読める）。
+curl -fsS -X POST -H 'Content-Type: application/json' \
+  -d '{"title":"作り物の課題","actor":"smoke"}' "$url/issues" >"$tmp/created.json"
+jq -e '.issue.key == "local-1" and .issue.status == "todo"' "$tmp/created.json" >/dev/null
+curl -fsS "$url/issues/LOCAL-1" >"$tmp/issue.json"
+jq -e '.issue.title == "作り物の課題"' "$tmp/issue.json" >/dev/null
+# 控えは SQLite の file（頭が決まった字 `SQLite format 3`）。
+curl -fsS -o "$tmp/backup.db" "$url/api/backup"
+test "$(head -c 15 "$tmp/backup.db")" = 'SQLite format 3'
+rm -f "$tmp/backup.db"
 # 止める合図（SIGTERM）で、自分から終わるか（PID 1 は受け口が無いと合図を無視する）。
 docker stop "$name"
 test "$(docker inspect -f '{{.State.ExitCode}}' "$name")" = 0
@@ -65,4 +75,7 @@ rm -f "$logs"
 # 起こし直しても、volume の DB を開ける（当てた移行をもう一度当てようとして落ちない）。
 docker start "$name"
 up
+# 起こし直しても、書いた課題が残っている。
+curl -fsS "$url/issues" >"$tmp/list.json"
+jq -e '[.issues[].key] == ["local-1"]' "$tmp/list.json" >/dev/null
 echo "image は動く: ${image}"

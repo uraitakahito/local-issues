@@ -50,6 +50,8 @@ pub async fn guard(mut request: Request, next: Next) -> Response {
     let head = request.method() == Method::HEAD;
     if head {
         *request.method_mut() = Method::GET;
+        // 手の道（控え）は、HEAD で重い仕事をしない（[`crate::hand`]）。
+        request.extensions_mut().insert(Head);
     }
     let response = next.run(request).await;
     if head {
@@ -66,6 +68,10 @@ pub async fn guard(mut request: Request, next: Next) -> Response {
         response
     }
 }
+
+/// `HEAD` を `GET` に替えた要求の印。
+#[derive(Clone, Copy)]
+pub struct Head;
 
 /// `limit` の内に答えの頭を返せなければ、503 で返す（待っている物は捨てる）。
 pub async fn timeout(State(limit): State<Duration>, request: Request, next: Next) -> Response {

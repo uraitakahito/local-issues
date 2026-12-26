@@ -13,7 +13,7 @@ use axum::http::{Method, Request, StatusCode};
 use http_body_util::BodyExt;
 use local_issues::app;
 use local_issues::db::Db;
-use serde_json::Value;
+use serde_json::{Value, json};
 use tower::ServiceExt;
 
 /// 一時の folder。落とすと消す。
@@ -95,6 +95,63 @@ impl App {
             serde_json::from_slice(&bytes).expect("本文が JSON")
         };
         (status, kind, value)
+    }
+
+    /// 手元の Host で JSON の本文を送る。
+    async fn call(
+        &self,
+        method: Method,
+        uri: &str,
+        body: Option<Value>,
+    ) -> (StatusCode, Option<String>, Value) {
+        let mut request = Request::builder()
+            .method(method)
+            .uri(uri)
+            .header("host", "127.0.0.1:8811");
+        if body.is_some() {
+            request = request.header("content-type", "application/json");
+        }
+        let body = match body {
+            Some(v) => Body::from(v.to_string()),
+            None => Body::empty(),
+        };
+        let response = self
+            .router
+            .clone()
+            .oneshot(request.body(body).expect("要求を作る"))
+            .await
+            .expect("答える");
+        let status = response.status();
+        let kind = response
+            .headers()
+            .get("x-amzn-errortype")
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_owned);
+        let bytes = response
+            .into_body()
+            .collect()
+            .await
+            .expect("本文を読む")
+            .to_bytes();
+        let value = if bytes.is_empty() {
+            Value::Null
+        } else {
+            serde_json::from_slice(&bytes).expect("本文が JSON")
+        };
+        (status, kind, value)
+    }
+
+    /// 課題を足し、番号を返す。
+    async fn create(&self, title: &str) -> String {
+        let (status, _, body) = self
+            .call(
+                Method::POST,
+                "/issues",
+                Some(json!({ "title": title, "actor": "example-actor" })),
+            )
+            .await;
+        assert_eq!(status, StatusCode::CREATED, "{body}");
+        body["issue"]["key"].as_str().expect("番号").to_owned()
     }
 }
 
@@ -200,11 +257,576 @@ async fn db_files_are_owner_only() {
     db.close().await;
 }
 
-/// 開き直しても移行は 1 度だけ流れ、表がそろう。
+/// 開き直しても移行は 1 度だけ流れる（表の形は tables_refuse_broken_rows が見る）。
 #[tokio::test]
 async fn migrations_run_once() {
     let dir = TempDir::new();
     let path = dir.0.join("local-issues.db");
     Db::open(&path).await.expect("1 度目").close().await;
     Db::open(&path).await.expect("2 度目").close().await;
+}
+
+/// 足す・読む・変える。番号は大文字でも読み、いつも小文字で返す。
+#[tokio::test]
+async fn create_get_and_update() {
+    let app = App::new().await;
+    let (status, _, body) = app
+        .call(
+            Method::POST,
+            "/issues",
+            Some(json!({ "title": "  作り物の課題  ", "body": "本文", "expectedWait": { "kind": "build", "minutes": 15 }, "actor": "example-actor" })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    let issue = &body["issue"];
+    assert_eq!(issue["key"], "local-1");
+    assert_eq!(issue["title"], "作り物の課題");
+    assert_eq!(issue["status"], "todo");
+    assert_eq!(issue["createdBy"], "example-actor");
+    assert_eq!(
+        issue["expectedWait"],
+        json!({ "kind": "build", "minutes": 15 })
+    );
+    assert_eq!(issue["links"], json!([]));
+    assert!(issue.get("raised").is_none());
+
+    let (status, _, body) = app.call(Method::GET, "/issues/LOCAL-1", None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["issue"]["key"], "local-1");
+    assert_eq!(body["issue"]["body"], "本文");
+
+    let (status, _, body) = app
+        .call(
+            Method::PATCH,
+            "/issues/local-1",
+            Some(json!({ "status": "waiting", "expectedWait": { "kind": "deploy", "minutes": 30 }, "actor": "example-other" })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["issue"]["status"], "waiting");
+    assert_eq!(body["issue"]["title"], "作り物の課題");
+    assert_eq!(body["issue"]["updatedBy"], "example-other");
+    assert_eq!(body["issue"]["expectedWait"]["kind"], "deploy");
+
+    let (status, _, body) = app
+        .call(
+            Method::PATCH,
+            "/issues/local-1",
+            Some(json!({ "clearExpectedWait": true, "actor": "example-actor" })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body["issue"].get("expectedWait").is_none());
+
+    // 断る形。
+    for (uri, input) in [
+        ("/issues/local-1", json!({ "actor": "example-actor" })),
+        (
+            "/issues/local-1",
+            json!({ "clearExpectedWait": false, "actor": "example-actor" }),
+        ),
+        (
+            "/issues/local-1",
+            json!({ "clearExpectedWait": true, "expectedWait": { "kind": "build", "minutes": 1 }, "actor": "example-actor" }),
+        ),
+        (
+            "/issues/local-1",
+            json!({ "title": "   ", "actor": "example-actor" }),
+        ),
+        (
+            "/issues/local-1",
+            json!({ "status": "closed", "actor": "example-actor" }),
+        ),
+        (
+            "/issues/local-1",
+            json!({ "expectedWait": { "kind": "test", "minutes": 1 }, "actor": "example-actor" }),
+        ),
+        (
+            "/issues/local-1",
+            json!({ "expectedWait": { "kind": "build", "minutes": 1441 }, "actor": "example-actor" }),
+        ),
+        (
+            "/issues/local-0",
+            json!({ "status": "done", "actor": "example-actor" }),
+        ),
+    ] {
+        let (status, kind, _) = app.call(Method::PATCH, uri, Some(input.clone())).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{input}");
+        assert_eq!(kind.as_deref(), Some("ValidationException"));
+    }
+    let (status, kind, _) = app.call(Method::GET, "/issues/local-99", None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(kind.as_deref(), Some("NotFound"));
+    let (status, _, _) = app
+        .call(
+            Method::POST,
+            "/issues",
+            Some(json!({ "title": "", "actor": "example-actor" })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
+/// 同時に足しても番号が重ならない。
+#[tokio::test]
+async fn numbers_do_not_collide() {
+    let app = Arc::new(App::new().await);
+    let tasks: Vec<_> = (0..20)
+        .map(|i| {
+            let app = app.clone();
+            tokio::spawn(async move { app.create(&format!("作り物の課題 {i}")).await })
+        })
+        .collect();
+    let mut keys = Vec::new();
+    for task in tasks {
+        keys.push(task.await.expect("足す"));
+    }
+    keys.sort();
+    keys.dedup();
+    assert_eq!(keys.len(), 20);
+}
+
+/// 一覧の並び（上げた課題が上げた時刻の新しい順に頭、残りは作った順）・ページ・絞り。
+#[tokio::test]
+async fn list_orders_raised_first() {
+    let app = App::new().await;
+    for i in 1..=5 {
+        app.create(&format!("作り物の課題 {i}")).await;
+    }
+    for key in ["local-2", "local-4"] {
+        let (status, _, _) = app
+            .call(
+                Method::POST,
+                &format!("/issues/{key}/raise"),
+                Some(json!({ "words": "先に", "actor": "example-ceo" })),
+            )
+            .await;
+        assert_eq!(status, StatusCode::OK);
+        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+    }
+    let keys = |body: &Value| -> Vec<String> {
+        body["issues"]
+            .as_array()
+            .expect("一覧")
+            .iter()
+            .map(|i| i["key"].as_str().expect("番号").to_owned())
+            .collect()
+    };
+    let (status, _, body) = app.call(Method::GET, "/issues", None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        keys(&body),
+        ["local-4", "local-2", "local-1", "local-3", "local-5"]
+    );
+    assert!(body.get("nextToken").is_none());
+    assert!(body["issues"][0].get("body").is_none());
+    assert_eq!(body["issues"][0]["raised"]["words"], "先に");
+
+    // 2 つずつのページでも同じ並び。
+    let mut paged = Vec::new();
+    let mut uri = "/issues?maxResults=2".to_owned();
+    loop {
+        let (status, _, body) = app.call(Method::GET, &uri, None).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        paged.extend(keys(&body));
+        match body["nextToken"].as_str() {
+            Some(token) => {
+                uri = format!(
+                    "/issues?maxResults=2&nextToken={}",
+                    token.replace(':', "%3A")
+                )
+            }
+            None => break,
+        }
+    }
+    assert_eq!(
+        paged,
+        ["local-4", "local-2", "local-1", "local-3", "local-5"]
+    );
+
+    let (status, _, _) = app
+        .call(
+            Method::PATCH,
+            "/issues/local-3",
+            Some(json!({ "status": "done", "actor": "example-actor" })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let (_, _, body) = app.call(Method::GET, "/issues?status=done", None).await;
+    assert_eq!(keys(&body), ["local-3"]);
+
+    let (status, kind, _) = app.call(Method::GET, "/issues?nextToken=x", None).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(kind.as_deref(), Some("ValidationException"));
+}
+
+/// 結ぶ・外す・写し。GitHub の Key は小文字に寄せ、同じ写しに当たる。
+#[tokio::test]
+async fn links_and_external_refs() {
+    let app = App::new().await;
+    app.create("作り物の課題 1").await;
+    app.create("作り物の課題 2").await;
+    let link = |target: &str, kind: &str| json!({ "target": target, "kind": kind, "actor": "example-actor" });
+
+    let (status, _, body) = app
+        .call(Method::PUT, "/external-refs", Some(json!({ "key": "Example/Repo#3", "url": "https://example.com/3", "title": "作り物の外の課題", "state": "open" })))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["ref"]["key"], "example/repo#3");
+    assert_eq!(body["ref"]["tool"], "github");
+    let (_, _, body) = app
+        .call(Method::PUT, "/external-refs", Some(json!({ "key": "EXAMPLE-1", "url": "https://example.com/1", "title": "作り物", "state": "To Do" })))
+        .await;
+    assert_eq!(body["ref"]["tool"], "jira");
+
+    for (target, kind) in [
+        ("EXAMPLE/REPO#3", "related"),
+        ("example/repo#3", "related"),
+        ("LOCAL-2", "blocked_by"),
+        ("t-abcd", "part_of"),
+        ("SAMPLE2-8", "related"),
+    ] {
+        let (status, _, body) = app
+            .call(
+                Method::PUT,
+                "/issues/local-1/links",
+                Some(link(target, kind)),
+            )
+            .await;
+        assert_eq!(status, StatusCode::OK, "{target}: {body}");
+    }
+    let (_, _, body) = app.call(Method::GET, "/issues/local-1", None).await;
+    let links = body["issue"]["links"].as_array().expect("結び");
+    let targets: Vec<&str> = links
+        .iter()
+        .map(|l| l["target"].as_str().expect("相手"))
+        .collect();
+    assert_eq!(
+        targets,
+        ["SAMPLE2-8", "example/repo#3", "local-2", "t-abcd"]
+    );
+    assert_eq!(links[1]["ref"]["title"], "作り物の外の課題");
+    assert!(links[0].get("ref").is_none());
+
+    // 外の課題から、結んだローカルの課題を引く。
+    let (_, _, body) = app
+        .call(Method::GET, "/issues?linkedTo=Example%2FRepo%233", None)
+        .await;
+    assert_eq!(body["issues"].as_array().map(Vec::len), Some(1));
+    assert_eq!(body["issues"][0]["links"][1]["ref"]["state"], "open");
+
+    for (target, status) in [
+        ("local-1", StatusCode::BAD_REQUEST),
+        ("local-99", StatusCode::NOT_FOUND),
+        ("not a key", StatusCode::BAD_REQUEST),
+        ("LOCAL", StatusCode::BAD_REQUEST),
+    ] {
+        let (got, _, _) = app
+            .call(
+                Method::PUT,
+                "/issues/local-1/links",
+                Some(link(target, "related")),
+            )
+            .await;
+        assert_eq!(got, status, "{target}");
+    }
+    let (status, _, body) = app
+        .call(
+            Method::POST,
+            "/issues/local-1/unlink",
+            Some(link("t-abcd", "part_of")),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["issue"]["links"].as_array().map(Vec::len), Some(3));
+    let (status, kind, _) = app
+        .call(
+            Method::POST,
+            "/issues/local-1/unlink",
+            Some(link("t-abcd", "part_of")),
+        )
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(kind.as_deref(), Some("NotFound"));
+
+    for input in [
+        json!({ "key": "example/repo#3", "url": "http://example.com/3", "title": "作り物", "state": "open" }),
+        json!({ "key": "LOCAL-3", "url": "https://example.com/3", "title": "作り物", "state": "open" }),
+        json!({ "key": "local-3", "url": "https://example.com/3", "title": "作り物", "state": "open" }),
+    ] {
+        let (status, _, _) = app
+            .call(Method::PUT, "/external-refs", Some(input.clone()))
+            .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{input}");
+    }
+}
+
+/// 上げる・下げる。
+#[tokio::test]
+async fn raise_and_lower() {
+    let app = App::new().await;
+    app.create("作り物の課題").await;
+    let (status, _, body) = app
+        .call(Method::POST, "/issues/local-1/raise", Some(json!({ "words": "先にやって", "reason": "build の待ちに", "actor": "example-ceo" })))
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let raised = &body["issue"]["raised"];
+    assert_eq!(raised["by"], "example-ceo");
+    assert_eq!(raised["words"], "先にやって");
+    assert_eq!(raised["reason"], "build の待ちに");
+    assert_eq!(body["issue"]["updatedBy"], "example-ceo");
+    for _ in 0..2 {
+        let (status, _, body) = app
+            .call(
+                Method::POST,
+                "/issues/local-1/lower",
+                Some(json!({ "actor": "example-ceo" })),
+            )
+            .await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(body["issue"].get("raised").is_none());
+    }
+    let (status, _, _) = app
+        .call(
+            Method::POST,
+            "/issues/local-9/raise",
+            Some(json!({ "words": "先に", "actor": "example-ceo" })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+/// 外へ出す字の当て: 会社の owner の repo と gist だけに当て、番号（大文字も）と 8 字以上の題が当たる。
+#[tokio::test]
+async fn check_outbound_matches_numbers_and_titles() {
+    let app = App::new().await;
+    app.create("作り物の長い題の課題").await; // 10 字
+    app.create("七字の作り物題").await; // 7 字
+    let check = |text: &str, repo: Option<&str>, gist: bool| {
+        let mut input = json!({ "text": text, "gist": gist });
+        if let Some(repo) = repo {
+            input["repo"] = json!(repo);
+        }
+        input
+    };
+    let text = "see LOCAL-12 and local-1. 作り物の長い題の課題 と 七字の作り物題";
+
+    // owner の一覧が空の間は、gist のほかは当てない。
+    let (status, _, body) = app
+        .call(
+            Method::POST,
+            "/check-outbound",
+            Some(check(text, Some("example-org/repo"), false)),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(
+        body,
+        json!({ "checked": false, "ownersSet": false, "matches": [] })
+    );
+
+    let (status, _, body) = app
+        .call(Method::PUT, "/settings/company-owners", Some(json!({ "owners": ["Example-Org", "example-org", "sample_owner"], "actor": "example-ceo" })))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["owners"], json!(["example-org", "sample_owner"]));
+    let (_, _, body) = app
+        .call(Method::GET, "/settings/company-owners", None)
+        .await;
+    assert_eq!(body["owners"], json!(["example-org", "sample_owner"]));
+    let (status, _, _) = app
+        .call(
+            Method::PUT,
+            "/settings/company-owners",
+            Some(json!({ "owners": ["-bad"], "actor": "example-ceo" })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+
+    let expected = json!({
+        "checked": true,
+        "ownersSet": true,
+        "matches": [
+            { "key": "local-1", "by": "number" },
+            { "key": "local-1", "by": "title" },
+            { "key": "local-12", "by": "number" }
+        ]
+    });
+    for input in [
+        check(text, Some("EXAMPLE-ORG/Repo"), false),
+        check(text, None, true),
+        check(text, Some("other/repo"), true),
+    ] {
+        let (_, _, body) = app
+            .call(Method::POST, "/check-outbound", Some(input.clone()))
+            .await;
+        assert_eq!(body, expected, "{input}");
+    }
+    // 会社でない owner には当てない。
+    let (_, _, body) = app
+        .call(
+            Method::POST,
+            "/check-outbound",
+            Some(check(text, Some("other/repo"), false)),
+        )
+        .await;
+    assert_eq!(
+        body,
+        json!({ "checked": false, "ownersSet": true, "matches": [] })
+    );
+    // 題の大文字・小文字を問わない。
+    app.create("Example Long Title").await;
+    let (_, _, body) = app
+        .call(
+            Method::POST,
+            "/check-outbound",
+            Some(check(
+                "about example long title",
+                Some("example-org/r"),
+                false,
+            )),
+        )
+        .await;
+    assert_eq!(
+        body["matches"],
+        json!([{ "key": "local-3", "by": "title" }])
+    );
+}
+
+/// 表の決まり（上げた印のそろい・状態の値・待ちのそろい・GitHub の Key の小文字）を、DB が自分で断る。
+#[tokio::test]
+async fn tables_refuse_broken_rows() {
+    let dir = TempDir::new();
+    let path = dir.0.join("local-issues.db");
+    Db::open(&path).await.expect("DB を開く").close().await;
+    let pool = sqlx::SqlitePool::connect(&format!("sqlite://{}", path.display()))
+        .await
+        .expect("つなぐ");
+    let tables: Vec<String> =
+        sqlx::query_scalar("select name from sqlite_master where type = 'table' and name not like '\\_%' escape '\\' and name <> 'sqlite_sequence' order by name")
+            .fetch_all(&pool)
+            .await
+            .expect("表の名");
+    assert_eq!(tables, ["external_refs", "issues", "links", "settings"]);
+    let base = "insert into issues (title, status, created_at, created_by, updated_at, updated_by";
+    for sql in [
+        format!("{base}, raised_at) values ('t', 'todo', 'a', 'b', 'a', 'b', 'x')"),
+        format!("{base}, raised_at, raised_by) values ('t', 'todo', 'a', 'b', 'a', 'b', 'x', 'y')"),
+        format!("{base}, raised_reason) values ('t', 'todo', 'a', 'b', 'a', 'b', 'x')"),
+        format!("{base}) values ('t', 'closed', 'a', 'b', 'a', 'b')"),
+        format!("{base}) values ('', 'todo', 'a', 'b', 'a', 'b')"),
+        format!("{base}, wait_kind) values ('t', 'todo', 'a', 'b', 'a', 'b', 'build')"),
+        format!("{base}, wait_kind, wait_minutes) values ('t', 'todo', 'a', 'b', 'a', 'b', 'test', 5)"),
+        "insert into external_refs (key, tool, url, title, state, copied_at) values ('Example/Repo#1', 'github', 'u', 't', 's', 'c')".to_owned(),
+    ] {
+        assert!(sqlx::query(sqlx::AssertSqlSafe(sql.clone())).execute(&pool).await.is_err(), "{sql}");
+    }
+    sqlx::query(sqlx::AssertSqlSafe(format!("{base}, raised_at, raised_by, raised_words) values ('t', 'todo', 'a', 'b', 'a', 'b', 'x', 'y', 'z')")))
+        .execute(&pool)
+        .await
+        .expect("そろった印は入る");
+    pool.close().await;
+}
+
+/// 控え: 動かしたまま揃った SQLite の file を返し、一時の file を残さない。
+#[tokio::test]
+async fn backup_returns_a_database() {
+    let dir = TempDir::new();
+    let db = Db::open(&dir.0.join("local-issues.db"))
+        .await
+        .expect("DB を開く");
+    let router = app(Arc::new(db));
+    let response = router
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/issues")
+                .method(Method::POST)
+                .header("host", "127.0.0.1")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    json!({ "title": "作り物の課題", "actor": "example-actor" }).to_string(),
+                ))
+                .expect("要求"),
+        )
+        .await
+        .expect("答える");
+    assert_eq!(response.status(), StatusCode::CREATED);
+    let response = router
+        .oneshot(
+            Request::builder()
+                .uri("/api/backup")
+                .header("host", "127.0.0.1")
+                .body(Body::empty())
+                .expect("要求"),
+        )
+        .await
+        .expect("答える");
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        response.headers()["content-type"],
+        "application/vnd.sqlite3"
+    );
+    let bytes = response
+        .into_body()
+        .collect()
+        .await
+        .expect("本文")
+        .to_bytes();
+    assert!(bytes.starts_with(b"SQLite format 3\0"));
+    let names: Vec<String> = std::fs::read_dir(&dir.0)
+        .expect("folder")
+        .map(|e| e.expect("名").file_name().to_string_lossy().into_owned())
+        .collect();
+    assert!(names.iter().all(|n| !n.contains(".backup-")), "{names:?}");
+}
+
+/// 控えの道は、browser の中のページからの要求を断り、HEAD では控えを作らない。
+#[tokio::test]
+async fn backup_refuses_pages_and_head() {
+    let app = App::new().await;
+    for (name, value) in [
+        ("origin", "http://example.com"),
+        ("sec-fetch-site", "cross-site"),
+    ] {
+        let response = app
+            .router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/backup")
+                    .header("host", "127.0.0.1")
+                    .header(name, value)
+                    .body(Body::empty())
+                    .expect("要求"),
+            )
+            .await
+            .expect("答える");
+        assert_eq!(response.status(), StatusCode::FORBIDDEN, "{name}");
+    }
+    let response = app
+        .router
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::HEAD)
+                .uri("/api/backup")
+                .header("host", "127.0.0.1")
+                .body(Body::empty())
+                .expect("要求"),
+        )
+        .await
+        .expect("答える");
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        response.headers()["content-type"],
+        "application/vnd.sqlite3"
+    );
+    let bytes = response
+        .into_body()
+        .collect()
+        .await
+        .expect("本文")
+        .to_bytes();
+    assert!(bytes.is_empty());
 }

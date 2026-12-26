@@ -13,6 +13,7 @@ name = "local-issues-server"
 path = "src/main.rs"
 
 [dependencies]
+local_issues_core = { path = "../core" }
 local_issues_sdk = { path = "../local-issues-sdk" }
 axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio"] }
 aws-smithy-types = "1.9.4"
@@ -24,6 +25,8 @@ serde_json = "1"
 sqlx = { version = "0.9.1", default-features = false, features = ["sqlite", "runtime-tokio", "macros", "migrate"] }
 # fs は、DB の file を 600 で作る・直すため。
 tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "net", "signal", "time", "fs"] }
+# 控え（GET /api/backup）の file を流して送るため。
+tokio-util = { version = "0.7", default-features = false, features = ["io"] }
 tower = { version = "0.5", features = ["util"] }
 # 問い合わせごとの記録（method・path・status・かかった時間）。本文は記録しない。
 tower-http = { version = "0.7", default-features = false, features = ["trace"] }
@@ -32,6 +35,8 @@ tracing-subscriber = { version = "0.3", default-features = false, features = ["s
 
 [dev-dependencies]
 serde_json = "1"
+# 問い合わせの記録に、外へ出す字が残らないかを見る試験。
+tracing-subscriber = { version = "0.3", default-features = false, features = ["std", "fmt"] }
 tokio = { version = "1.54", features = ["rt-multi-thread", "macros"] }
 
 [lints.clippy]
