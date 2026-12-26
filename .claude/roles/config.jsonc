@@ -1,0 +1,115 @@
+// この repo（とその上の folder）で、roster でメンバーを起こしたときの設定。書いていない欄は既定のまま。
+{
+  // roster push が、push の前に流す確かめ（書き方は roster の docs-site の設定のページの「push の前の確かめ」）。
+  // CI（ci.yml の test と docs.yml）と同じ物。弱点と license の検査（cargo deny）は CI に任せる。
+  "push": {
+    "checks": [
+      {
+        "name": "fmt",
+        "run": ["cargo", "fmt", "--all", "--check"],
+      },
+      {
+        "name": "clippy",
+        "run": ["cargo", "clippy", "--locked", "--all-targets", "--", "-D", "warnings"],
+      },
+      {
+        "name": "test",
+        "run": ["cargo", "test", "--locked"],
+      },
+      {
+        "name": "docs-build",
+        "run": ["mdbook", "build", "docs"],
+      },
+    ],
+  },
+  "infra": {
+    // 手元の課題の置き場のサーバー（local-issues の container と、DB を置く volume。0.1.0 から。AI-119 の段 4 で起こす。起こし直しの start・healthz・version は、起こす段で足す）。止めると、roster task と
+    // 漏れの守り（roster の guard・roster push）が local-issues を読めなくなる。起こす・止める・版を上げるのは、artifact-shelf・four-keys と同じ
+    // 「TPM に相談」（guard: tpm。DevOps Engineer メンバーだけが打てる）。volume を消すと、課題が戻らない（控えは docs の「動かす」）。
+    // container の名は local-issues.box（同じ network の container が DNS の domain box で名で引く）。volume は local-issues-data-v1。
+    // roster の guard の当て方（roster の docs-site の設定のページの「環境の手続き」）のうち、要るところだけ:
+    // - 項目は命令の語で当て、末尾に * の語は前方一致（local-issues-data* は volume の local-issues-data-v1 と、-v の値 local-issues-data-v1:/data に当たる）。
+    // - 名を宣言した container（--name の項目）と volume（-v の項目）を的にする container の命令は、ここに書いていない動詞
+    //   （exec・cp・commit・export など）でも止まる。読むだけの logs・inspect・stats・ls（volume は inspect・ls）は通る。
+    // Docker と Podman の項目（docs/src/run.md は、頭の語を docker・podman に替えて打つ書き方）:
+    // - 上の 2 つ目の当て方と、旗の書き方をそろえる読み方は、container の語がある命令（docker container … も）にだけ効く。
+    //   docker stop … のような短い形には効かないので、止める動詞をここに並べる。
+    // - 語は順に在れば当たる（間に何が挟まってもよい）。docker create local-issues-data-* は docker volume create local-issues-data-v1 と、
+    //   docker create -v local-issues-data-v1:/data に、docker run local-issues-data-* は --volume local-issues-data-v1:/data にも当たる。
+    // - 終わりの語が宣言した名（local-issues.box・local-issues-data*）の項目は、名を書かない形（docker stop $(docker ps -q)・podman rm -a）も止める。
+    //   run・create・exec・commit・export は、そうするとほかの container への命令まで止まる（引数の path や image の字を、名を書かない的と読む）
+    //   ので、終わりの語を local-issues.bo*・local-issues-data-* と書いて外す。
+    // - 当てられない形: docker・podman の短い形の --name=local-issues.box・--volume=local-issues-data-v1:/data・-vlocal-issues-data-v1:/data のように、
+    //   旗と値を 1 語にした物（項目の語は「旗 値」の 2 語にそろえられ、命令の側はそろえられない）と、--mount の値で type=volume と source（src）の間に
+    //   ほかの字を挟んだ物と、名を変数で渡す run・create。
+    "local-issues": {
+      "guard": "tpm",
+      "match": [
+        "--name local-issues.box",
+        "container start local-issues.box",
+        "container stop local-issues.box",
+        "container kill local-issues.box",
+        "container delete local-issues.box",
+        "container rm local-issues.box",
+        "container volume delete local-issues-data*",
+        "container volume rm local-issues-data*",
+        "-v local-issues-data*",
+        "container v delete local-issues-data*",
+        "container v rm local-issues-data*",
+        "docker --name local-issues.box",
+        "docker start local-issues.box",
+        "docker stop local-issues.box",
+        "docker restart local-issues.box",
+        "docker kill local-issues.box",
+        "docker rm local-issues.box",
+        "docker pause local-issues.box",
+        "docker unpause local-issues.box",
+        "docker rename local-issues.box",
+        "docker update local-issues.box",
+        "docker attach local-issues.box",
+        "docker exec local-issues.bo*",
+        "docker commit local-issues.bo*",
+        "docker export local-issues.bo*",
+        "docker cp local-issues.box:*",
+        "docker run local-issues-data-*",
+        "docker create local-issues-data-*",
+        "docker source=local-issues-data-*",
+        "docker src=local-issues-data-*",
+        "docker type=volume,source=local-issues-data-*",
+        "docker type=volume,src=local-issues-data-*",
+        "docker volume rm local-issues-data*",
+        "docker volume remove local-issues-data*",
+        "docker volume prune",
+        "docker system prune",
+        "podman --name local-issues.box",
+        "podman start local-issues.box",
+        "podman stop local-issues.box",
+        "podman restart local-issues.box",
+        "podman kill local-issues.box",
+        "podman rm local-issues.box",
+        "podman pause local-issues.box",
+        "podman unpause local-issues.box",
+        "podman rename local-issues.box",
+        "podman update local-issues.box",
+        "podman attach local-issues.box",
+        "podman exec local-issues.bo*",
+        "podman commit local-issues.bo*",
+        "podman export local-issues.bo*",
+        "podman cp local-issues.box:*",
+        "podman run local-issues-data-*",
+        "podman create local-issues-data-*",
+        "podman source=local-issues-data-*",
+        "podman src=local-issues-data-*",
+        "podman type=volume,source=local-issues-data-*",
+        "podman type=volume,src=local-issues-data-*",
+        "podman volume rm local-issues-data*",
+        "podman volume remove local-issues-data*",
+        "podman volume import local-issues-data-*",
+        "podman volume export local-issues-data-*",
+        "podman volume prune",
+        "podman system prune",
+        "podman system reset",
+      ],
+    },
+  },
+}
