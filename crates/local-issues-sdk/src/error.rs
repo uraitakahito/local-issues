@@ -9,7 +9,7 @@ pub enum GetHealthError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for GetHealthError {
@@ -92,7 +92,7 @@ pub enum CreateIssueError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for CreateIssueError {
@@ -189,7 +189,7 @@ pub enum GetIssueError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for GetIssueError {
@@ -296,7 +296,7 @@ pub enum ListIssuesError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for ListIssuesError {
@@ -393,7 +393,7 @@ pub enum UpdateIssueError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for UpdateIssueError {
@@ -502,7 +502,7 @@ pub enum LinkIssueError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for LinkIssueError {
@@ -611,7 +611,7 @@ pub enum UnlinkIssueError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for UnlinkIssueError {
@@ -720,7 +720,7 @@ pub enum RaiseIssueError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for RaiseIssueError {
@@ -829,7 +829,7 @@ pub enum LowerIssueError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for LowerIssueError {
@@ -936,7 +936,7 @@ pub enum PutExternalRefError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for PutExternalRefError {
@@ -1031,7 +1031,7 @@ pub enum CheckOutboundError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for CheckOutboundError {
@@ -1124,7 +1124,7 @@ pub enum GetCompanyOwnersError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for GetCompanyOwnersError {
@@ -1207,7 +1207,7 @@ pub enum SetCompanyOwnersError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for SetCompanyOwnersError {
@@ -1400,7 +1400,7 @@ impl InternalError {
     }
 }
 
-/// 混んでいる・時間がかかりすぎた。少し待って送り直す。
+/// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
 #[derive(
     ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
 )]
