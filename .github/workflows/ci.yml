@@ -34,6 +34,8 @@ jobs:
       - run: ci/check-migrations.sh
       # その確かめが、替えた・消した移行を本当に当てるか。
       - run: ci/test-check-migrations.sh
+      # 基の image の取り直しと予備への替え（ci/pull-base-image.sh）の試験。偽の docker で、落ちる・止まる・上限で断られる、を見る。
+      - run: ci/test-pull-base-image.sh
       # release の workflow が使う、tag と版の突き合わせ（ci/check-release-version.sh）の試験。
       - run: ci/test-check-release-version.sh
       # 今の版の tag を打った時に、release の確かめ（CHANGELOG の節の行など）が通るか。0.0.0 の間は見ない。
@@ -94,8 +96,15 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # 基の image を先に取る。取り損ねたら取りだけをやり直し、ECR Public が送り元の IP の月の上限で断ったら、
+      # 同じ digest を予備の置き場から取り、FROM を差し替える旗を build に渡す（ci/pull-base-image.sh。AI-123）。
+      - name: 基の image を取る
+        run: ci/pull-base-image.sh Containerfile "$RUNNER_TEMP/base-image.args"
       # 出どころの記録（provenance・SBOM）は付けない。付ける時は、中身を見てから。
-      - run: docker build --provenance=false --sbom=false -t local-issues:ci -f Containerfile .
+      - name: image を作る
+        run: |
+          mapfile -t base < "$RUNNER_TEMP/base-image.args"
+          docker build "${base[@]}" --provenance=false --sbom=false -t local-issues:ci -f Containerfile .
       - name: gitleaks を入れる（版と checksum を固定）
         run: |
           curl -fsSL -o "$RUNNER_TEMP/gitleaks.tar.gz" \
