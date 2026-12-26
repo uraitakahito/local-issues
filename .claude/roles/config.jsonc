@@ -18,6 +18,26 @@
         "run": ["cargo", "test", "--locked"],
       },
       {
+        "name": "check-migrations",
+        "run": ["ci/check-migrations.sh"],
+      },
+      {
+        "name": "test-check-migrations",
+        "run": ["ci/test-check-migrations.sh"],
+      },
+      {
+        "name": "check-release-version",
+        "run": ["ci/test-check-release-version.sh"],
+      },
+      {
+        "name": "check-image-absent",
+        "run": ["ci/test-check-image-absent.sh"],
+      },
+      {
+        "name": "test-check-docs-version",
+        "run": ["ci/test-check-docs-version.sh"],
+      },
+      {
         "name": "docs-build",
         "run": ["mdbook", "build", "docs"],
       },
