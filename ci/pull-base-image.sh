@@ -7,9 +7,11 @@
 # 訳（AI-123）: ECR Public は、login 無しの取りを送り元の IP ごとに月 500 GB までに限る（上げられない）。GitHub の runner は IP を
 # 共用するので、ほかの人の取りで上限に届いた runner に当たると「429 toomanyrequests: Data limit exceeded」で落ちる。同じ runner では、
 # 待っても取り直しても直らない（流し直して通るのは、別の IP の runner に当たった時）。だから、この断りは待たずに予備へ替える。
+# 断りの字が出ない 429（本文の無い答え）や長い不調でも越えられるように、同じ置き場の取り直しを使い切った時も、落ちる前に予備から取る。
 #   - 予備は mirror.gcr.io（Google の、Docker Hub の公式の image の写し。login 無しで取れる）。ECR Public の docker/library/<名> と
 #     Docker Hub の library/<名> は同じ digest なので、digest で取れば中身は変わらない。docker/library の外の image は予備を持たない。
 #   - Docker Hub を予備にしないのは、CI の runner の共用の login が断られると取れないから（AI-92）。
+#   - mirror.gcr.io は写し（cache）なので、古い digest や、まだ写していない digest を持たないことがある。予備に無い時は、書き違いと分けて出す。
 # 取り直しの決まりは callboard の ci/pull-image.sh（AI-90・AI-92）と同じ:
 #   - 1 回の取りは PULL_IMAGE_TRY_SECONDS 秒で切る（止まったまま待たない。ふつうは 20 秒ほど）。
 #   - 待ちは PULL_IMAGE_WAIT 秒から倍ずつ、PULL_IMAGE_MAX_WAIT 秒まで延ばす。置き場ごとに、始めから PULL_IMAGE_TOTAL_SECONDS 秒たつまで
@@ -64,9 +66,10 @@ fi
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 
-# 1 つの置き場から取る。0 = 取れた・3 = ECR Public が月の上限で断った（予備へ替える）。ほかは、その場で落ちる。
+# 1 つの置き場から取る（$2 は、予備なら mirror）。0 = 取れた・3 = 月の上限で断られた・4 = 長さを使い切っても取れなかった。
+# login の断りと書き違いは、その場で落ちる。
 pull() {
-  local src=$1 wait=$first_wait code why left start=$SECONDS
+  local src=$1 kind=${2:-} wait=$first_wait code why left start=$SECONDS
   while true; do
     code=0
     timeout -k 5 "$try_seconds" docker pull --quiet "$src" >"$log" 2>&1 || code=$?
@@ -77,6 +80,10 @@ pull() {
       exit 1
     fi
     if grep -qiE 'manifest unknown|no matching manifest|not found|denied|repository does not exist|invalid reference|(manifest|layer|config) verification failed|unexpected commit digest' "$log"; then
+      if [ "$kind" = mirror ]; then
+        echo "::error::予備の $src が、この digest を持っていないか、digest と違う（予備は写しなので、古い digest やまだ写していない digest を持たないことがある。基の image を替えた時は docs/src/release.md の「image に入る物」の確かめをする）"
+        exit 1
+      fi
       echo "::error::$src が置き場に無いか、取る許しが無いか、digest と違う（名か digest の書き違いなど。やり直さない）"
       exit 1
     fi
@@ -88,8 +95,8 @@ pull() {
     case "$code" in 124 | 137) why="${try_seconds} 秒で終わらないので切った" ;; esac
     left=$((total_seconds - (SECONDS - start)))
     if [ "$left" -le 0 ]; then
-      echo "::error::$src を取れないまま $((SECONDS - start)) 秒たった（終わりの回は、${why}）"
-      exit 1
+      echo "::warning::$src を取れないまま $((SECONDS - start)) 秒たった（終わりの回は、${why}）"
+      return 4
     fi
     [ "$wait" -le "$max_wait" ] || wait=$max_wait
     [ "$wait" -le "$left" ] || wait=$left
@@ -106,9 +113,12 @@ for ref in "${refs[@]}"; do
     echo "取った: $ref"
     continue
   fi
-  # code は 3（月の上限）だけが来る。
+  # code は 3（月の上限）か 4（長さを使い切った）だけが来る。
   if [ "${ref#"$ecr_library"}" = "$ref" ]; then
-    echo "::error::$ref の置き場が、送り元の IP の上限で断った（予備の置き場の無い image。流し直すと別の runner に当たる）"
+    case "$code" in
+      3) echo "::error::$ref の置き場が、送り元の IP の上限で断った（予備の置き場の無い image。流し直すと別の runner に当たる）" ;;
+      *) echo "::error::$ref を取れなかった（予備の置き場の無い image）" ;;
+    esac
     exit 1
   fi
   name=${ref#"$ecr_library"}
@@ -116,13 +126,17 @@ for ref in "${refs[@]}"; do
   name=${name%@*}
   name=${name%%:*}
   mirror="${mirror_library}${name}@${digest}"
-  echo "::warning::$ref を、ECR Public が送り元の IP の月の上限（Data limit exceeded）で断った。同じ digest を $mirror から取る"
+  case "$code" in
+    3) echo "::warning::$ref を、ECR Public が送り元の IP の月の上限（Data limit exceeded）で断った。同じ digest を $mirror から取る" ;;
+    *) echo "::warning::$ref を ECR Public から取れなかった。落ちる前に、同じ digest を $mirror から取る" ;;
+  esac
   code=0
-  pull "$mirror" || code=$?
-  if [ "$code" -ne 0 ]; then
-    echo "::error::$mirror も、送り元の IP の上限で断った"
-    exit 1
-  fi
+  pull "$mirror" mirror || code=$?
+  case "$code" in
+    0) ;;
+    3) echo "::error::予備の $mirror も、送り元の IP の上限で断った"; exit 1 ;;
+    *) echo "::error::予備の $mirror も取れなかった"; exit 1 ;;
+  esac
   echo "取った: ${mirror}（${ref} の代わり）"
   echo "--build-context=${ref}=docker-image://${mirror}" >>"$args_file"
 done

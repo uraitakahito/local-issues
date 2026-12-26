@@ -94,14 +94,26 @@ $eof" "--build-context=$a=docker-image://$m" "$work/Containerfile" "$work/args.t
 expect "予備も上限で断れば落ちる" 1 2 "::error::" "$limit
 $limit" - "$work/Containerfile" "$work/args.txt"
 expect "予備の無い置き場が上限で断れば、すぐ落ちる" 1 1 "予備の置き場の無い image" "$limit" "" "$work/ghcr" "$work/args.txt"
-# 待ちは 1 秒・2 秒。2 つ目の待ちで長さ（3 秒）に届くが、あきらめずに、その終わりでもう 1 度取る。
-total=3 expect "長さを使い切るまで取り直し、それでも取れなければ落ちる" 1 3 "::error::" "$eof
+# 待ちは 1 秒・2 秒。2 つ目の待ちで長さ（3 秒）に届くが、あきらめずに、その終わりでもう 1 度取る。予備も同じ。
+total=3 expect "長さを使い切っても取れなければ、落ちる前に予備から取る" 0 4 "落ちる前に、同じ digest を $m から取る" "$eof
+$eof
+$eof" "--build-context=$a=docker-image://$m" "$work/Containerfile" "$work/args.txt"
+calls "pull --quiet $a
+pull --quiet $a
+pull --quiet $a
+pull --quiet $m" "長さを使い切った後に、予備から取っていない"
+total=3 expect "予備でも長さを使い切れば落ちる" 1 6 "::error::予備の $m も取れなかった" "$eof
+$eof
+$eof
 $eof
 $eof
 $eof" - "$work/Containerfile" "$work/args.txt"
+total=3 expect "予備の無い置き場は、長さを使い切れば落ちる" 1 3 "予備の置き場の無い image" "$eof
+$eof
+$eof" - "$work/ghcr" "$work/args.txt"
 expect "login が断られたら、すぐ落ちる" 1 1 "login を断った" "unauthorized: incorrect username or password" - "$work/Containerfile" "$work/args.txt"
 expect "digest の物が無ければ、すぐ落ちる" 1 1 "::error::" "Error response from daemon: manifest unknown" - "$work/Containerfile" "$work/args.txt"
-expect "予備に digest の物が無ければ、すぐ落ちる" 1 2 "::error::$m" "$limit
+expect "予備に digest の物が無ければ、予備が持っていないと分けて出し、すぐ落ちる" 1 2 "::error::予備の $m が、この digest を持っていない" "$limit
 Error response from daemon: manifest unknown" - "$work/Containerfile" "$work/args.txt"
 expect "その CPU の image が無ければ、すぐ落ちる" 1 1 "::error::" "no matching manifest for linux/arm64/v8 in the manifest list entries" - "$work/Containerfile" "$work/args.txt"
 expect "取った物が digest と違えば、すぐ落ちる" 1 1 "::error::" "manifest verification failed for digest sha256:0" - "$work/Containerfile" "$work/args.txt"
