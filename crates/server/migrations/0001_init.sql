@@ -32,7 +32,9 @@ create table external_refs (
     url text not null,
     title text not null,
     state text not null,
-    copied_at text not null
+    copied_at text not null,
+    -- GitHub の Key は小文字に寄せて持つ（Org/Repo#1 と org/repo#1 を 1 行にする）。
+    check (tool <> 'github' or key = lower(key))
 ) strict;
 
 -- 結び（n 対 n）。相手は local-<番号>・roster の t-xxxx・外の課題の Key。
