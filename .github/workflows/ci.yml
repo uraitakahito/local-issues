@@ -36,6 +36,11 @@ jobs:
       - run: ci/test-check-migrations.sh
       # release の workflow が使う、tag と版の突き合わせ（ci/check-release-version.sh）の試験。
       - run: ci/test-check-release-version.sh
+      # 今の版の tag を打った時に、release の確かめ（CHANGELOG の節の行など）が通るか。0.0.0 の間は見ない。
+      - name: 今の版で release の確かめが通るか
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
+          if [ "$version" != 0.0.0 ]; then ci/check-release-version.sh "v$version"; fi
       # release の workflow が image を置く前に使う、同じ tag が無いかの確かめ（ci/check-image-absent.sh）の試験。
       - run: ci/test-check-image-absent.sh
       # 出した版を書き写した所（run.md）が、Cargo.toml の版と同じか。と、その確かめの試験。
