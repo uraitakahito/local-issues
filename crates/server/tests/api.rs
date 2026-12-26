@@ -2,6 +2,7 @@
 // 試験の道具は、一時の folder を作る・消す・file の形を見るのに同期の std::fs を使う（clippy.toml の断りを外す）。
 #![allow(clippy::disallowed_methods)]
 
+use std::future::IntoFuture;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -11,8 +12,10 @@ use axum::Router;
 use axum::body::Body;
 use axum::http::{Method, Request, StatusCode};
 use http_body_util::BodyExt;
-use local_issues::app;
+use local_issues::admin::{admin_app, bind, send_allowed_owners};
 use local_issues::db::Db;
+use local_issues::outbound::seed_allowed_owners;
+use local_issues::{REQUEST_TIMEOUT, app};
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
@@ -41,6 +44,7 @@ impl Drop for TempDir {
 /// 一時の DB と、それを読む Router。
 struct App {
     router: Router,
+    admin: Router,
     _dir: TempDir,
 }
 
@@ -50,10 +54,37 @@ impl App {
         let db = Db::open(&dir.0.join("local-issues.db"))
             .await
             .expect("DB を開く");
+        App::with(Arc::new(db), dir)
+    }
+
+    fn with(db: Arc<Db>, dir: TempDir) -> App {
         App {
-            router: app(Arc::new(db)),
+            router: app(db.clone()),
+            admin: admin_app(db, REQUEST_TIMEOUT),
             _dir: dir,
         }
+    }
+
+    /// container の中の口へ一覧を送る（socket を通さず Router を直に呼ぶ。socket は別の試験）。
+    async fn admin_put(&self, body: Value) -> (StatusCode, Option<String>, Value) {
+        let request = Request::builder()
+            .method(Method::PUT)
+            .uri("/settings/allowed-owners")
+            .body(Body::from(body.to_string()))
+            .expect("要求を作る");
+        let response = self.admin.clone().oneshot(request).await.expect("答える");
+        let status = response.status();
+        let bytes = response
+            .into_body()
+            .collect()
+            .await
+            .expect("本文")
+            .to_bytes();
+        (
+            status,
+            None,
+            serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+        )
     }
 
     async fn send(
@@ -596,7 +627,8 @@ async fn raise_and_lower() {
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
 
-/// 外へ出す字の当て: 会社の owner の repo と gist だけに当て、番号（大文字も）と 8 字以上の題が当たる。
+/// 外へ出す字の当て: 出してよい owner の repo だけ当てず、ほか（一覧に無い owner・gist・的が無い・一覧が空）は当てる。
+/// 番号（大文字も）と 8 字以上の題が当たる。
 #[tokio::test]
 async fn check_outbound_matches_numbers_and_titles() {
     let app = App::new().await;
@@ -610,70 +642,95 @@ async fn check_outbound_matches_numbers_and_titles() {
         input
     };
     let text = "see LOCAL-12 and local-1. 作り物の長い題の課題 と 七字の作り物題";
+    let matched = |allowed_set: bool| {
+        json!({
+            "checked": true,
+            "allowedSet": allowed_set,
+            "matches": [
+                { "key": "local-1", "by": "number" },
+                { "key": "local-1", "by": "title" },
+                { "key": "local-12", "by": "number" }
+            ]
+        })
+    };
 
-    // owner の一覧が空の間は、gist のほかは当てない。
+    // 一覧が空の間は、どの的にも当てる。
     let (status, _, body) = app
         .call(
             Method::POST,
             "/check-outbound",
-            Some(check(text, Some("example-org/repo"), false)),
+            Some(check(text, Some("example-user/repo"), false)),
         )
         .await;
     assert_eq!(status, StatusCode::OK, "{body}");
-    assert_eq!(
-        body,
-        json!({ "checked": false, "ownersSet": false, "matches": [] })
-    );
+    assert_eq!(body, matched(false));
 
-    let (status, _, body) = app
-        .call(Method::PUT, "/settings/company-owners", Some(json!({ "owners": ["Example-Org", "example-org", "sample_owner"], "actor": "example-ceo" })))
-        .await;
-    assert_eq!(status, StatusCode::OK, "{body}");
-    assert_eq!(body["owners"], json!(["example-org", "sample_owner"]));
-    let (_, _, body) = app
-        .call(Method::GET, "/settings/company-owners", None)
-        .await;
-    assert_eq!(body["owners"], json!(["example-org", "sample_owner"]));
+    // host の口には一覧を書く操作が無い（書くのは container の中の口だけ）。
     let (status, _, _) = app
         .call(
             Method::PUT,
-            "/settings/company-owners",
-            Some(json!({ "owners": ["-bad"], "actor": "example-ceo" })),
+            "/settings/allowed-owners",
+            Some(json!({ "owners": ["example-org"], "actor": "example-ceo" })),
         )
         .await;
-    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(
+        status == StatusCode::METHOD_NOT_ALLOWED || status == StatusCode::NOT_FOUND,
+        "{status}"
+    );
+    let (status, _, body) = app
+        .admin_put(json!({ "owners": ["Example-User", "example-user", "sample_owner"] }))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["before"], json!([]));
+    assert_eq!(body["owners"], json!(["example-user", "sample_owner"]));
+    assert_eq!(body["updatedBy"], "admin-socket");
+    let (_, _, body) = app
+        .call(Method::GET, "/settings/allowed-owners", None)
+        .await;
+    assert_eq!(body["owners"], json!(["example-user", "sample_owner"]));
+    assert_eq!(body["updatedBy"], "admin-socket");
+    assert!(body["updatedAt"].is_string(), "{body}");
+    for bad in [
+        json!({ "owners": ["-bad"] }),
+        json!({ "names": [] }),
+        json!({ "owners": "x" }),
+    ] {
+        let (status, _, _) = app.admin_put(bad.clone()).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{bad}");
+    }
+    // 0.1.0 の口は無い。
+    let (status, _, _) = app
+        .call(Method::GET, "/settings/company-owners", None)
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
 
-    let expected = json!({
-        "checked": true,
-        "ownersSet": true,
-        "matches": [
-            { "key": "local-1", "by": "number" },
-            { "key": "local-1", "by": "title" },
-            { "key": "local-12", "by": "number" }
-        ]
-    });
+    // 一覧に無い owner・的が無い・gist（一覧の owner でも）は当てる。
     for input in [
-        check(text, Some("EXAMPLE-ORG/Repo"), false),
+        check(text, Some("example-org/repo"), false),
+        check(text, None, false),
         check(text, None, true),
-        check(text, Some("other/repo"), true),
+        check(text, Some("example-user/repo"), true),
     ] {
         let (_, _, body) = app
             .call(Method::POST, "/check-outbound", Some(input.clone()))
             .await;
-        assert_eq!(body, expected, "{input}");
+        assert_eq!(body, matched(true), "{input}");
     }
-    // 会社でない owner には当てない。
-    let (_, _, body) = app
-        .call(
-            Method::POST,
-            "/check-outbound",
-            Some(check(text, Some("other/repo"), false)),
-        )
-        .await;
-    assert_eq!(
-        body,
-        json!({ "checked": false, "ownersSet": true, "matches": [] })
-    );
+    // 一覧の owner（大文字でも）には当てない。
+    for repo in ["example-user/repo", "EXAMPLE-USER/Repo", "sample_owner/x"] {
+        let (_, _, body) = app
+            .call(
+                Method::POST,
+                "/check-outbound",
+                Some(check(text, Some(repo), false)),
+            )
+            .await;
+        assert_eq!(
+            body,
+            json!({ "checked": false, "allowedSet": true, "matches": [] }),
+            "{repo}"
+        );
+    }
     // 題の大文字・小文字を問わない。
     app.create("Example Long Title").await;
     let (_, _, body) = app
@@ -691,6 +748,49 @@ async fn check_outbound_matches_numbers_and_titles() {
         body["matches"],
         json!([{ "key": "local-3", "by": "title" }])
     );
+}
+
+/// 起こす時の初めの値: 一覧の行が無い時だけ入り、在れば（空でも）替えない。形の違う名は断る。
+#[tokio::test]
+async fn allowed_owners_are_seeded_once() {
+    let dir = TempDir::new();
+    let db = Db::open(&dir.0.join("local-issues.db"))
+        .await
+        .expect("DB を開く");
+    assert!(seed_allowed_owners(&db, "a-b,").await.is_ok());
+    let db = Arc::new(db);
+    let app = App::with(db.clone(), dir);
+    let (_, _, body) = app
+        .call(Method::GET, "/settings/allowed-owners", None)
+        .await;
+    assert_eq!(body["owners"], json!(["a-b"]));
+    assert_eq!(body["updatedBy"], "LOCAL_ISSUES_ALLOWED_OWNERS");
+    assert_eq!(seed_allowed_owners(&db, "Other").await, Ok(None));
+    let (_, _, body) = app.admin_put(json!({ "owners": [] })).await;
+    assert_eq!(body["owners"], json!([]));
+    assert_eq!(body["before"], json!(["a-b"]));
+    assert_eq!(seed_allowed_owners(&db, "Other").await, Ok(None));
+    let (_, _, body) = app
+        .call(Method::GET, "/settings/allowed-owners", None)
+        .await;
+    assert_eq!(body["owners"], json!([]));
+
+    let fresh = TempDir::new();
+    let db = Db::open(&fresh.0.join("local-issues.db"))
+        .await
+        .expect("DB を開く");
+    assert_eq!(
+        seed_allowed_owners(&db, " Example-User , sample_owner ,, ").await,
+        Ok(Some(vec![
+            "example-user".to_owned(),
+            "sample_owner".to_owned()
+        ]))
+    );
+    let bad = TempDir::new();
+    let db = Db::open(&bad.0.join("local-issues.db"))
+        .await
+        .expect("DB を開く");
+    assert!(seed_allowed_owners(&db, "-bad").await.is_err());
 }
 
 /// 表の決まり（上げた印のそろい・状態の値・待ちのそろい・GitHub の Key の小文字）を、DB が自分で断る。
@@ -829,4 +929,41 @@ async fn backup_refuses_pages_and_head() {
         .expect("本文")
         .to_bytes();
     assert!(bytes.is_empty());
+}
+
+/// container の中の口: socket は 600 で作られ、CLI の道（send_allowed_owners）で書け、断られた時は誤りになる。
+#[tokio::test]
+async fn admin_socket_writes_allowed_owners() {
+    let dir = TempDir::new();
+    let db = Arc::new(
+        Db::open(&dir.0.join("local-issues.db"))
+            .await
+            .expect("DB を開く"),
+    );
+    let path = dir.0.join("run").join("admin.sock");
+    std::fs::create_dir_all(dir.0.join("run")).expect("folder");
+    std::fs::write(&path, b"stale").expect("残った file");
+    let listener = bind(&path).await.expect("socket を作る");
+    let mode = std::fs::metadata(&path)
+        .expect("socket")
+        .permissions()
+        .mode()
+        & 0o777;
+    assert_eq!(mode, 0o600);
+    let server =
+        tokio::spawn(axum::serve(listener, admin_app(db.clone(), REQUEST_TIMEOUT)).into_future());
+    let answer = send_allowed_owners(&path, &["Example-User".to_owned()])
+        .await
+        .expect("書ける");
+    let answer: Value = serde_json::from_str(&answer).expect("JSON");
+    assert_eq!(answer["owners"], json!(["example-user"]));
+    assert_eq!(answer["before"], json!([]));
+    let refused = send_allowed_owners(&path, &["-bad".to_owned()]).await;
+    assert!(refused.is_err_and(|e| e.contains("GitHub の owner")));
+    server.abort();
+    assert!(
+        send_allowed_owners(&dir.0.join("none.sock"), &[])
+            .await
+            .is_err_and(|e| e.contains("につなげない"))
+    );
 }

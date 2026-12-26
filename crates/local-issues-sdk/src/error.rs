@@ -1114,10 +1114,10 @@ impl ::std::convert::From<crate::error::Unavailable> for crate::error::CheckOutb
     }
 }
 
-/// Error type for the `GetCompanyOwners` operation.
-/// Each variant represents an error that can occur for the `GetCompanyOwners` operation.
+/// Error type for the `GetAllowedOwners` operation.
+/// Each variant represents an error that can occur for the `GetAllowedOwners` operation.
 #[derive(::std::fmt::Debug)]
-pub enum GetCompanyOwnersError {
+pub enum GetAllowedOwnersError {
     /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
     Forbidden(crate::error::Forbidden),
     /// 本文が上限より大きい。どの操作の前でも効く。
@@ -1127,167 +1127,70 @@ pub enum GetCompanyOwnersError {
     /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::error::Unavailable),
 }
-impl ::std::fmt::Display for GetCompanyOwnersError {
+impl ::std::fmt::Display for GetAllowedOwnersError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match &self {
-            GetCompanyOwnersError::Forbidden(_inner) => _inner.fmt(f),
-            GetCompanyOwnersError::PayloadTooLarge(_inner) => _inner.fmt(f),
-            GetCompanyOwnersError::InternalError(_inner) => _inner.fmt(f),
-            GetCompanyOwnersError::Unavailable(_inner) => _inner.fmt(f),
+            GetAllowedOwnersError::Forbidden(_inner) => _inner.fmt(f),
+            GetAllowedOwnersError::PayloadTooLarge(_inner) => _inner.fmt(f),
+            GetAllowedOwnersError::InternalError(_inner) => _inner.fmt(f),
+            GetAllowedOwnersError::Unavailable(_inner) => _inner.fmt(f),
         }
     }
 }
-impl GetCompanyOwnersError {
-    /// Returns `true` if the error kind is `GetCompanyOwnersError::Forbidden`.
+impl GetAllowedOwnersError {
+    /// Returns `true` if the error kind is `GetAllowedOwnersError::Forbidden`.
     pub fn is_forbidden(&self) -> bool {
-        matches!(&self, GetCompanyOwnersError::Forbidden(_))
+        matches!(&self, GetAllowedOwnersError::Forbidden(_))
     }
-    /// Returns `true` if the error kind is `GetCompanyOwnersError::PayloadTooLarge`.
+    /// Returns `true` if the error kind is `GetAllowedOwnersError::PayloadTooLarge`.
     pub fn is_payload_too_large(&self) -> bool {
-        matches!(&self, GetCompanyOwnersError::PayloadTooLarge(_))
+        matches!(&self, GetAllowedOwnersError::PayloadTooLarge(_))
     }
-    /// Returns `true` if the error kind is `GetCompanyOwnersError::InternalError`.
+    /// Returns `true` if the error kind is `GetAllowedOwnersError::InternalError`.
     pub fn is_internal_error(&self) -> bool {
-        matches!(&self, GetCompanyOwnersError::InternalError(_))
+        matches!(&self, GetAllowedOwnersError::InternalError(_))
     }
-    /// Returns `true` if the error kind is `GetCompanyOwnersError::Unavailable`.
+    /// Returns `true` if the error kind is `GetAllowedOwnersError::Unavailable`.
     pub fn is_unavailable(&self) -> bool {
-        matches!(&self, GetCompanyOwnersError::Unavailable(_))
+        matches!(&self, GetAllowedOwnersError::Unavailable(_))
     }
     /// Returns the error name string by matching the correct variant.
     pub fn name(&self) -> &'static str {
         match &self {
-            GetCompanyOwnersError::Forbidden(_inner) => _inner.name(),
-            GetCompanyOwnersError::PayloadTooLarge(_inner) => _inner.name(),
-            GetCompanyOwnersError::InternalError(_inner) => _inner.name(),
-            GetCompanyOwnersError::Unavailable(_inner) => _inner.name(),
+            GetAllowedOwnersError::Forbidden(_inner) => _inner.name(),
+            GetAllowedOwnersError::PayloadTooLarge(_inner) => _inner.name(),
+            GetAllowedOwnersError::InternalError(_inner) => _inner.name(),
+            GetAllowedOwnersError::Unavailable(_inner) => _inner.name(),
         }
     }
 }
-impl ::std::error::Error for GetCompanyOwnersError {
+impl ::std::error::Error for GetAllowedOwnersError {
     fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
         match &self {
-            GetCompanyOwnersError::Forbidden(_inner) => Some(_inner),
-            GetCompanyOwnersError::PayloadTooLarge(_inner) => Some(_inner),
-            GetCompanyOwnersError::InternalError(_inner) => Some(_inner),
-            GetCompanyOwnersError::Unavailable(_inner) => Some(_inner),
+            GetAllowedOwnersError::Forbidden(_inner) => Some(_inner),
+            GetAllowedOwnersError::PayloadTooLarge(_inner) => Some(_inner),
+            GetAllowedOwnersError::InternalError(_inner) => Some(_inner),
+            GetAllowedOwnersError::Unavailable(_inner) => Some(_inner),
         }
     }
 }
-impl ::std::convert::From<crate::error::Forbidden> for crate::error::GetCompanyOwnersError {
-    fn from(variant: crate::error::Forbidden) -> crate::error::GetCompanyOwnersError {
+impl ::std::convert::From<crate::error::Forbidden> for crate::error::GetAllowedOwnersError {
+    fn from(variant: crate::error::Forbidden) -> crate::error::GetAllowedOwnersError {
         Self::Forbidden(variant)
     }
 }
-impl ::std::convert::From<crate::error::PayloadTooLarge> for crate::error::GetCompanyOwnersError {
-    fn from(variant: crate::error::PayloadTooLarge) -> crate::error::GetCompanyOwnersError {
+impl ::std::convert::From<crate::error::PayloadTooLarge> for crate::error::GetAllowedOwnersError {
+    fn from(variant: crate::error::PayloadTooLarge) -> crate::error::GetAllowedOwnersError {
         Self::PayloadTooLarge(variant)
     }
 }
-impl ::std::convert::From<crate::error::InternalError> for crate::error::GetCompanyOwnersError {
-    fn from(variant: crate::error::InternalError) -> crate::error::GetCompanyOwnersError {
+impl ::std::convert::From<crate::error::InternalError> for crate::error::GetAllowedOwnersError {
+    fn from(variant: crate::error::InternalError) -> crate::error::GetAllowedOwnersError {
         Self::InternalError(variant)
     }
 }
-impl ::std::convert::From<crate::error::Unavailable> for crate::error::GetCompanyOwnersError {
-    fn from(variant: crate::error::Unavailable) -> crate::error::GetCompanyOwnersError {
-        Self::Unavailable(variant)
-    }
-}
-
-/// Error type for the `SetCompanyOwners` operation.
-/// Each variant represents an error that can occur for the `SetCompanyOwners` operation.
-#[derive(::std::fmt::Debug)]
-pub enum SetCompanyOwnersError {
-    /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
-    ValidationException(crate::error::ValidationException),
-    /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
-    Forbidden(crate::error::Forbidden),
-    /// 本文が上限より大きい。どの操作の前でも効く。
-    PayloadTooLarge(crate::error::PayloadTooLarge),
-    /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
-    InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
-    Unavailable(crate::error::Unavailable),
-}
-impl ::std::fmt::Display for SetCompanyOwnersError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match &self {
-            SetCompanyOwnersError::ValidationException(_inner) => _inner.fmt(f),
-            SetCompanyOwnersError::Forbidden(_inner) => _inner.fmt(f),
-            SetCompanyOwnersError::PayloadTooLarge(_inner) => _inner.fmt(f),
-            SetCompanyOwnersError::InternalError(_inner) => _inner.fmt(f),
-            SetCompanyOwnersError::Unavailable(_inner) => _inner.fmt(f),
-        }
-    }
-}
-impl SetCompanyOwnersError {
-    /// Returns `true` if the error kind is `SetCompanyOwnersError::ValidationException`.
-    pub fn is_validation_exception(&self) -> bool {
-        matches!(&self, SetCompanyOwnersError::ValidationException(_))
-    }
-    /// Returns `true` if the error kind is `SetCompanyOwnersError::Forbidden`.
-    pub fn is_forbidden(&self) -> bool {
-        matches!(&self, SetCompanyOwnersError::Forbidden(_))
-    }
-    /// Returns `true` if the error kind is `SetCompanyOwnersError::PayloadTooLarge`.
-    pub fn is_payload_too_large(&self) -> bool {
-        matches!(&self, SetCompanyOwnersError::PayloadTooLarge(_))
-    }
-    /// Returns `true` if the error kind is `SetCompanyOwnersError::InternalError`.
-    pub fn is_internal_error(&self) -> bool {
-        matches!(&self, SetCompanyOwnersError::InternalError(_))
-    }
-    /// Returns `true` if the error kind is `SetCompanyOwnersError::Unavailable`.
-    pub fn is_unavailable(&self) -> bool {
-        matches!(&self, SetCompanyOwnersError::Unavailable(_))
-    }
-    /// Returns the error name string by matching the correct variant.
-    pub fn name(&self) -> &'static str {
-        match &self {
-            SetCompanyOwnersError::ValidationException(_inner) => _inner.name(),
-            SetCompanyOwnersError::Forbidden(_inner) => _inner.name(),
-            SetCompanyOwnersError::PayloadTooLarge(_inner) => _inner.name(),
-            SetCompanyOwnersError::InternalError(_inner) => _inner.name(),
-            SetCompanyOwnersError::Unavailable(_inner) => _inner.name(),
-        }
-    }
-}
-impl ::std::error::Error for SetCompanyOwnersError {
-    fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
-        match &self {
-            SetCompanyOwnersError::ValidationException(_inner) => Some(_inner),
-            SetCompanyOwnersError::Forbidden(_inner) => Some(_inner),
-            SetCompanyOwnersError::PayloadTooLarge(_inner) => Some(_inner),
-            SetCompanyOwnersError::InternalError(_inner) => Some(_inner),
-            SetCompanyOwnersError::Unavailable(_inner) => Some(_inner),
-        }
-    }
-}
-impl ::std::convert::From<crate::error::ValidationException>
-    for crate::error::SetCompanyOwnersError
-{
-    fn from(variant: crate::error::ValidationException) -> crate::error::SetCompanyOwnersError {
-        Self::ValidationException(variant)
-    }
-}
-impl ::std::convert::From<crate::error::Forbidden> for crate::error::SetCompanyOwnersError {
-    fn from(variant: crate::error::Forbidden) -> crate::error::SetCompanyOwnersError {
-        Self::Forbidden(variant)
-    }
-}
-impl ::std::convert::From<crate::error::PayloadTooLarge> for crate::error::SetCompanyOwnersError {
-    fn from(variant: crate::error::PayloadTooLarge) -> crate::error::SetCompanyOwnersError {
-        Self::PayloadTooLarge(variant)
-    }
-}
-impl ::std::convert::From<crate::error::InternalError> for crate::error::SetCompanyOwnersError {
-    fn from(variant: crate::error::InternalError) -> crate::error::SetCompanyOwnersError {
-        Self::InternalError(variant)
-    }
-}
-impl ::std::convert::From<crate::error::Unavailable> for crate::error::SetCompanyOwnersError {
-    fn from(variant: crate::error::Unavailable) -> crate::error::SetCompanyOwnersError {
+impl ::std::convert::From<crate::error::Unavailable> for crate::error::GetAllowedOwnersError {
+    fn from(variant: crate::error::Unavailable) -> crate::error::GetAllowedOwnersError {
         Self::Unavailable(variant)
     }
 }

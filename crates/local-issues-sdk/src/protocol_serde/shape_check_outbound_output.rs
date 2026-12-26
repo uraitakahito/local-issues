@@ -17,6 +17,9 @@ pub fn ser_check_outbound_output_output(
     input: &crate::output::CheckOutboundOutput,
 ) -> ::std::result::Result<(), ::aws_smithy_types::error::operation::SerializationError> {
     {
+        object.key("allowedSet").boolean(input.allowed_set);
+    }
+    {
         object.key("checked").boolean(input.checked);
     }
     {
@@ -33,9 +36,6 @@ pub fn ser_check_outbound_output_output(
             }
         }
         array_1.finish();
-    }
-    {
-        object.key("ownersSet").boolean(input.owners_set);
     }
     Ok(())
 }

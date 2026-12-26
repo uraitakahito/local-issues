@@ -40,10 +40,10 @@ local-issues が受けるのは、`Host` が `127.0.0.1`・`localhost` の要求
 
 ```sh
 container system dns list                    # Apple Container だけ。domain box が出るか（出なければ、上の節）
-container image pull ghcr.io/uraitakahito/local-issues:v0.1.0
-container image inspect ghcr.io/uraitakahito/local-issues:v0.1.0 | grep -o 'sha256:[0-9a-f]*'   # release の digest がこの中にあるか
+container image pull ghcr.io/uraitakahito/local-issues:v0.2.0
+container image inspect ghcr.io/uraitakahito/local-issues:v0.2.0 | grep -o 'sha256:[0-9a-f]*'   # release の digest がこの中にあるか
 container volume create local-issues-data-v1
-container run -d --name local-issues.box -p 127.0.0.1:8811:8080 -v local-issues-data-v1:/data -m 200M --cpus 1 ghcr.io/uraitakahito/local-issues:v0.1.0
+container run -d --name local-issues.box -p 127.0.0.1:8811:8080 -v local-issues-data-v1:/data -e LOCAL_ISSUES_ALLOWED_OWNERS=example-user -m 200M --cpus 1 ghcr.io/uraitakahito/local-issues:v0.2.0
 ```
 
 - digest の見方: `container image inspect` の行が出す値のどれかが、release の digest と同じならよい。Apple Container の `container image list` に出る digest は、Apple Container が付ける別の値なので、比べるのに使わない。
@@ -53,6 +53,21 @@ container run -d --name local-issues.box -p 127.0.0.1:8811:8080 -v local-issues-
 > [!WARNING]
 > `-p` には必ず `127.0.0.1:` を書く。`-p 8811:8080` と書くと LAN に開く。
 
+## 出してよい owner の一覧
+
+外へ出す字の当て（`CheckOutbound`）は、的の repo の owner が「出してよい owner の一覧」に在る時だけ当てず、ほか（一覧に無い owner・gist・的の無い送り・一覧が空の時）はいつも当てる。一覧には、ローカルの課題の字を出してもよい個人の repo の owner を入れる（例の `example-user` を、使う人の owner に替える）。
+
+- `-e LOCAL_ISSUES_ALLOWED_OWNERS=<名>,<名>` は、一覧の行がまだ無い時だけ、起きる時に入る（入った名は記録に `allowed owners seeded: …` と出る）。行が在れば（空の一覧でも）替えず、`allowed owners kept (already set)` と出る。起こし直すたびに付けてよい。
+- 後で替えるのは、container の中だけの口（unix socket `/run/local-issues/admin.sock`。600。volume にも port にも出さない）だけ。host の口（8811）には書く操作が無い（AI が script で HTTP を書いても一覧は変わらない）。
+
+  ```sh
+  container exec local-issues.box /local-issues-server allowed-owners set example-user other-user   # 一覧を置き換える（残す名をみな書く）
+  ```
+
+  答えは `{"before":[…],"owners":[…],"updatedAt":"…","updatedBy":"admin-socket"}`（前の一覧と今の一覧）。roster では CEO が自分の terminal で `roster task allow-owners` を打つ（中でこの命令を打つ。AI の session からは roster の guard が止める）。
+- 一覧を読むのは host の口の `GET /settings/allowed-owners`（一覧と、最後に変えた時刻 `updatedAt`・道 `updatedBy`。`updatedBy` は `admin-socket` か `LOCAL_ISSUES_ALLOWED_OWNERS` で、書いた人の名ではない）。
+- 0.1.0 の「会社の owner の一覧」（`/settings/company-owners`）は 0.2.0 で無くなった。DB の行は消さないので、0.1.0 へ戻すと前の一覧で動く。
+
 ## 止める・起こし直す
 
 ```sh
@@ -61,6 +76,8 @@ container start local-issues.box
 ```
 
 止める合図で、受けている要求を終えてから閉じる。
+
+local-issues が止まっている間、roster は外へ出る命令（PR・コメント・push など）をみな止める。local-issues の不具合で落ちた時は、直しの PR も止まるので、まず前のバージョンの image で起こし直す（「バージョンを上げる」の 5）。
 
 host を起こし直した後は、roster の `roster setup` が `local-issues.box` を起こし、`/healthz` を確かめる（repo の `.claude/roles/config.jsonc` の `infra` の `start`・`healthz`）。`roster setup` は、動いている版がこの repo の最も新しい tag より古ければ、注とこのページの「バージョンを上げる」を出す。
 
@@ -81,7 +98,7 @@ host を起こし直した後は、roster の `roster setup` が `local-issues.b
    ```sh
    container stop local-issues.box
    container rm local-issues.box
-   container run -d --name local-issues.box -p 127.0.0.1:8811:8080 -v local-issues-data-v1:/data -m 200M --cpus 1 ghcr.io/uraitakahito/local-issues:v<新しいバージョン>
+   container run -d --name local-issues.box -p 127.0.0.1:8811:8080 -v local-issues-data-v1:/data -e LOCAL_ISSUES_ALLOWED_OWNERS=example-user -m 200M --cpus 1 ghcr.io/uraitakahito/local-issues:v<新しいバージョン>
    ```
 
 5. 「確かめる」をする。駄目なら、`container stop local-issues.box`・`container rm local-issues.box` の後、前のバージョンで `container run` を打つ（移行が足されていなければ、同じ volume で起きる。足されていたら、3 の控えから戻す。「控えから戻す」）。
@@ -98,7 +115,7 @@ B=~/local-issues-backups/local-issues-$(date +%Y%m%d-%H%M).db
 sqlite3 "$B" 'select count(*) from issues'    # 開けて、課題の数が合うか
 ```
 
-- 置き場は `~/local-issues-backups/`（無ければ本人だけが入れる 700 で作る）。file は `umask 077` で、作る時から本人だけが読める 600 にする（中身は課題の題・本文・上げた印の CEO の言葉・会社の owner の一覧）。
+- 置き場は `~/local-issues-backups/`（無ければ本人だけが入れる 700 で作る）。file は `umask 077` で、作る時から本人だけが読める 600 にする（中身は課題の題・本文・上げた印の CEO の言葉・出してよい owner の一覧）。
 - 名に日時を入れるのは、取り直した時に前の物を上書きしないため。
 - 控えは、repo・CI・共有の folder に置かない。
 

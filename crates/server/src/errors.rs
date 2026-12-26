@@ -2,10 +2,9 @@
 use axum::http::{HeaderName, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use local_issues_sdk::error::{
-    CheckOutboundError, CreateIssueError, GetCompanyOwnersError, GetIssueError, InternalError,
+    CheckOutboundError, CreateIssueError, GetAllowedOwnersError, GetIssueError, InternalError,
     LinkIssueError, ListIssuesError, LowerIssueError, NotFound, PutExternalRefError,
-    RaiseIssueError, SetCompanyOwnersError, Unavailable, UnlinkIssueError, UpdateIssueError,
-    ValidationException,
+    RaiseIssueError, Unavailable, UnlinkIssueError, UpdateIssueError, ValidationException,
 };
 
 /// 生成した層の外（守りの層・手の道）で返す誤りの答え。生成した層の誤りと同じ restJson1 の形にする:
@@ -143,18 +142,17 @@ from_failure_invalid!(
     CreateIssueError,
     ListIssuesError,
     PutExternalRefError,
-    CheckOutboundError,
-    SetCompanyOwnersError
+    CheckOutboundError
 );
 
-impl From<Failure> for GetCompanyOwnersError {
+impl From<Failure> for GetAllowedOwnersError {
     fn from(failure: Failure) -> Self {
         match failure {
-            Failure::Busy => GetCompanyOwnersError::Unavailable(Failure::busy()),
-            Failure::Internal => GetCompanyOwnersError::InternalError(Failure::internal_error()),
+            Failure::Busy => GetAllowedOwnersError::Unavailable(Failure::busy()),
+            Failure::Internal => GetAllowedOwnersError::InternalError(Failure::internal_error()),
             other => {
-                tracing::error!(?other, "unexpected failure in GetCompanyOwners");
-                GetCompanyOwnersError::InternalError(Failure::internal_error())
+                tracing::error!(?other, "unexpected failure in GetAllowedOwners");
+                GetAllowedOwnersError::InternalError(Failure::internal_error())
             }
         }
     }

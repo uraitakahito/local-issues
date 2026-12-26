@@ -380,7 +380,7 @@ impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for Put
     }
 }
 
-/// 外へ出す字が、ローカルの課題を写していないかを当てる（roster の guard と push が呼ぶ）。 - 当てるのは、的が会社の owner の repo（`repo` の owner が `SetCompanyOwners` の一覧に在る）か、`gist: true` の時だけ。 ほかの的では当てず、`checked` が false。 - 当たる物: 字の中の `local-&lt;数&gt;`（大文字・小文字を問わない。在る課題かは問わない）と、8 字以上の課題の題（大文字・小文字を問わない）。 - 字は本文で受け、記録にも DB にも残さない。答えも字を返さず、当たった課題の番号だけを返す。
+/// 外へ出す字が、ローカルの課題を写していないかを当てる（roster の guard と push が呼ぶ）。 - 当てないのは、的が出してよい owner の repo（`repo` の owner が `GetAllowedOwners` の一覧に在る）の時だけで、`checked` が false。 ほかの的（一覧に無い owner の repo・`repo` が無い・`gist: true`）と、一覧が空の時は、いつも当てる。 - 当たる物: 字の中の `local-&lt;数&gt;`（大文字・小文字を問わない。在る課題かは問わない）と、8 字以上の課題の題（大文字・小文字を問わない）。 - 字は本文で受け、記録にも DB にも残さない。答えも字を返さず、当たった課題の番号だけを返す。
 pub struct CheckOutbound;
 
 impl ::aws_smithy_http_server::operation::OperationShape for CheckOutbound {
@@ -418,61 +418,23 @@ impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for Che
     }
 }
 
-/// 会社の GitHub の owner の一覧を読む（小文字・名の順）。
-pub struct GetCompanyOwners;
+/// 出してよい GitHub の owner の一覧を読む（小文字・名の順）。外へ出す字を当てずに通す的（個人の repo の owner など）。 - この口（host の口）は読むだけ。一覧を書くのは、container の中だけの unix socket（`LOCAL_ISSUES_ADMIN_SOCKET`）と、 それへ送る CLI `local-issues-server allowed-owners set &lt;名…&gt;` だけ（AI の session から書けないようにするため）。 - 一覧の行がまだ無い時は、起こす時に環境変数 `LOCAL_ISSUES_ALLOWED_OWNERS`（`,` 区切り）の名が入る。
+pub struct GetAllowedOwners;
 
-impl ::aws_smithy_http_server::operation::OperationShape for GetCompanyOwners {
+impl ::aws_smithy_http_server::operation::OperationShape for GetAllowedOwners {
     const ID: ::aws_smithy_http_server::shape_id::ShapeId =
         ::aws_smithy_http_server::shape_id::ShapeId::new(
-            "dev.localissues#GetCompanyOwners",
+            "dev.localissues#GetAllowedOwners",
             "dev.localissues",
-            "GetCompanyOwners",
+            "GetAllowedOwners",
         );
 
-    type Input = crate::input::GetCompanyOwnersInput;
-    type Output = crate::output::GetCompanyOwnersOutput;
-    type Error = crate::error::GetCompanyOwnersError;
+    type Input = crate::input::GetAllowedOwnersInput;
+    type Output = crate::output::GetAllowedOwnersOutput;
+    type Error = crate::error::GetAllowedOwnersError;
 }
 
-impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for GetCompanyOwners {
-    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
-        ::aws_smithy_http_server::instrumentation::MakeIdentity,
-        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
-            ::aws_smithy_http_server::instrumentation::MakeIdentity,
-            ::aws_smithy_http_server::instrumentation::MakeIdentity,
-        >,
-    >;
-    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
-        ::aws_smithy_http_server::instrumentation::MakeIdentity,
-        ::aws_smithy_http_server::instrumentation::MakeIdentity,
-    >;
-
-    fn request_fmt() -> Self::RequestFmt {
-        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
-    }
-
-    fn response_fmt() -> Self::ResponseFmt {
-        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
-    }
-}
-
-/// 会社の GitHub の owner の一覧を書き替える（小文字に寄せ、重なりを除く。100 まで）。 CEO だけに許すのは roster の見分け。名は repo にも記録にも残さない。
-pub struct SetCompanyOwners;
-
-impl ::aws_smithy_http_server::operation::OperationShape for SetCompanyOwners {
-    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
-        ::aws_smithy_http_server::shape_id::ShapeId::new(
-            "dev.localissues#SetCompanyOwners",
-            "dev.localissues",
-            "SetCompanyOwners",
-        );
-
-    type Input = crate::input::SetCompanyOwnersInput;
-    type Output = crate::output::SetCompanyOwnersOutput;
-    type Error = crate::error::SetCompanyOwnersError;
-}
-
-impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for SetCompanyOwners {
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for GetAllowedOwners {
     type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
         ::aws_smithy_http_server::instrumentation::MakeIdentity,
         ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<

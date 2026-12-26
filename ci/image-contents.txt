@@ -6,3 +6,5 @@ f ./licenses/musl-COPYRIGHT
 f ./licenses/rust-std-COPYRIGHT.html
 f ./licenses/third-party-holders.txt
 f ./local-issues-server
+d ./run
+d ./run/local-issues
