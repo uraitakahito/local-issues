@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Containerfile の FROM に書いた基の image（<registry>/<名>@sha256:<digest>）を、docker build の前に runner に取る。
-# 取り損ねたら取りだけをやり直し、ECR Public が送り元の IP の月の上限で断ったら、同じ digest を予備の置き場から取る。
+# 取り損ねたら取りだけをやり直し、ECR Public が送り元の IP の月の上限で断ったら（取り直しを使い切った時も）、同じ digest を予備の置き場から取る。
 # 予備から取った時は、docker build に渡す旗（--build-context=<FROM の字>=docker-image://<予備の名>@<digest>）を <旗の file> に書く。
 # 後の docker build は、取ってある物を使う（予備の時は、その旗で FROM を差し替える）。
 #
@@ -15,7 +15,8 @@
 # 取り直しの決まりは callboard の ci/pull-image.sh（AI-90・AI-92）と同じ:
 #   - 1 回の取りは PULL_IMAGE_TRY_SECONDS 秒で切る（止まったまま待たない。ふつうは 20 秒ほど）。
 #   - 待ちは PULL_IMAGE_WAIT 秒から倍ずつ、PULL_IMAGE_MAX_WAIT 秒まで延ばす。置き場ごとに、始めから PULL_IMAGE_TOTAL_SECONDS 秒たつまで
-#     取り直し、その終わりの 1 回も取れなければ落ちる（回数で切ると、DNS の誤りはすぐ返るので、数十秒で尽きる）。
+#     取り直す（回数で切ると、DNS の誤りはすぐ返るので、数十秒で尽きる）。その終わりの 1 回も取れなければ、ECR Public の docker/library の
+#     image は予備から取り、予備でも同じ長さで取れなければ落ちる。予備の無い image は、そこで落ちる。
 #   - 在らない image・digest・CPU の違い（書き違い）と、取った物が digest と違う時は、待っても直らないので、やり直さずに落ちる。
 #   - login の断り（incorrect username or password・too many failed login attempts）も、やり直さずに落ちる。
 #   - 1 秒に 1 回の上限の断り（toomanyrequests: Rate exceeded）は、待てば越えられるので、同じ置き場で取り直す。
