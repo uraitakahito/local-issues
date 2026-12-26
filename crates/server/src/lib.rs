@@ -88,7 +88,7 @@ pub fn app_with(db: Arc<Db>, timeout: Duration) -> Router {
 /// 書く操作を別の task で走らせ、その終わりを待つ。守りの層の時間切れ（[`REQUEST_TIMEOUT`]）が待つのをやめても、task は
 /// commit まで走るので、書き込みが transaction の途中で捨てられない。そのため、書く操作の 503 は「書けたか分からない」
 /// （送り直す前に読んで確かめる。docs の「API の決まり」）。
-async fn detached<T, E>(
+pub(crate) async fn detached<T, E>(
     work: impl std::future::Future<Output = Result<T, E>> + Send + 'static,
 ) -> Result<T, E>
 where

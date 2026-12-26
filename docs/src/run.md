@@ -13,7 +13,7 @@ local-issues は、公開済みの image を Docker などの container ラン�
 | container | `local-issues.box`（`127.0.0.1:8811` → 中の 8080。メモリは 200 MiB（Apple Container で付けられる下限）、CPU は 1） |
 | URL | host の roster からは `http://127.0.0.1:8811/`（道は [API の決まり](api.md)。控えの道だけ `/api/backup`）。同じ network の container（画面 local-issues-view）からは `http://local-issues.box:8080/` に `Host: 127.0.0.1` を付けて |
 | DB | 名前つきの volume `local-issues-data-v1`（中の `/data/local-issues.db`。file は 600）。host の folder は mount しない |
-| 設定 | 環境変数 `LOCAL_ISSUES_DB`（既定 `/data/local-issues.db`）・`LOCAL_ISSUES_LISTEN`（既定 `0.0.0.0:8080`）。image の既定のままでよい |
+| 設定 | 環境変数 `LOCAL_ISSUES_DB`（既定 `/data/local-issues.db`）・`LOCAL_ISSUES_LISTEN`（既定 `0.0.0.0:8080`）・`LOCAL_ISSUES_ADMIN_SOCKET`（container の中だけの口の socket。既定 `/run/local-issues/admin.sock`。作れないと server は訳を出して起きない）。image の既定のままでよい。初めの値の `LOCAL_ISSUES_ALLOWED_OWNERS` は下の「出してよい owner の一覧」 |
 | 外へのつながり | 無い。Jira・GitHub の課題は roster が読み、写し（Key・URL・題・状態）を渡す |
 
 ## container ランタイム

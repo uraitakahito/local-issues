@@ -47,7 +47,9 @@ async fn put_allowed_owners(State(db): State<Arc<Db>>, body: Bytes) -> Response 
         Some(names) if names.len() <= 100 => names,
         _ => return Failure::invalid("本文は {\"owners\":[\"<名>\", …]}（100 まで）").reply(),
     };
-    match set_allowed_owners(&db, &names).await {
+    // TCP の書く操作と同じく別の task で commit まで走らせる（時間切れの層が待つのをやめても、書き込みを途中で捨てない）。
+    let written = crate::detached(async move { set_allowed_owners(&db, &names).await }).await;
+    match written {
         Ok((before, row)) => (
             StatusCode::OK,
             [(header::CONTENT_TYPE, "application/json")],
@@ -107,8 +109,16 @@ pub async fn send_allowed_owners(path: &Path, names: &[String]) -> Result<String
         .lines()
         .next()
         .is_some_and(|status| status.split(' ').nth(1) == Some("200"));
+    let busy = head
+        .lines()
+        .next()
+        .is_some_and(|status| status.split(' ').nth(1) == Some("503"));
     if ok {
         Ok(answer.to_owned())
+    } else if busy {
+        Err(format!(
+            "{answer}（503: 書けたか分からない。送り直す前に GET /settings/allowed-owners で確かめる）"
+        ))
     } else {
         Err(answer.to_owned())
     }

@@ -33,9 +33,9 @@ image は外に出す物なので、入ってよい物を決めてあり、CI（
 | 見る物 | 決まり | 書いてある所 |
 |---|---|---|
 | build&nbsp;の中に<wbr>入る物 | 名指した source だけ（履歴・CI の設定・試験・手元の file は入れない） | `.dockerignore` |
-| image の file | binary 1 つ（`local-issues-server`）・空の `/data`・許しの文の `/licenses`（file 5 つ）だけ。layer は 3 枚 | `ci/image-contents.txt` |
+| image の file | binary 1 つ（`local-issues-server`）・空の `/data`・空の `/run/local-issues`（700。container の中だけの口の socket の置き場）・許しの文の `/licenses`（file 5 つ）だけ。layer は 3 枚 | `ci/image-contents.txt` |
 | 許しの文（`/licenses`） | 第三者の crate の一覧 `local-issues-server.third-party.txt`（cargo-about が build の段で `Cargo.lock` から作る）・Rust の std とその依存の `rust-std-COPYRIGHT.html`（toolchain の `COPYRIGHT-library.html`）・static に入る musl libc の `musl-COPYRIGHT`・LICENSE の file も authors も持たない crate の著作権の行の `third-party-holders.txt`・local-issues の `local-issues-LICENSE`。型どおりの文の crate が、みな authors か著作権の行を持つ | `about.toml`・`about.hbs`・`licenses/`・`ci/check-licenses.sh` |
-| 設定 | 環境変数は DB の path と待ち受けの 2 つだけ。label は `org.opencontainers.image.source`・`version`・`revision` だけ。開ける port は 8080 だけ | `ci/check-image.sh` の頭 |
+| 設定 | 環境変数は DB の path・待ち受け・container の中だけの口の socket の path の 3 つだけ。label は `org.opencontainers.image.source`・`version`・`revision` だけ。開ける port は 8080 だけ | `ci/check-image.sh` の頭 |
 | binary&nbsp;の中の字 | home の path・mail の形・秘密の鍵や token の頭が無い。gitleaks も掛ける（source にも） | `ci/scan-binary.sh`・`ci/strings-deny.txt`・`ci/strings-allow.txt` |
 | 動くか | 空の image の中で起き、外の Host（container の名で来た物も）と browser からの書き込みを断り（断る答えは restJson1 の形）、本文の上限を越える要求を 413 で断り、課題を書いて大文字の番号で読み返せ、控え（`/api/backup`）が SQLite の file で、止める合図で自分から終わり、同じ volume で起こし直しても課題が残るか。DB の file が 600 かは、server の試験（`db_files_are_owner_only`）が見る（空の image の中は外から覗けない）。出したバージョンが書いた volume を開く確かめは、次のバージョンで足す（比べる前のバージョンが 0.1.0 で初めてできる） | `ci/smoke-image.sh <image>` |
 

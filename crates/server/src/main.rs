@@ -77,7 +77,10 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
     }
     let listener = tokio::net::TcpListener::bind(&listen).await?;
     let socket = socket_path();
-    let admin_listener = admin::bind(Path::new(&socket)).await?;
+    // 一覧を書けない server を黙って起こさない（作れない時は訳を出して落ちる）。
+    let admin_listener = admin::bind(Path::new(&socket)).await.map_err(|e| {
+        format!("container の中の口の socket（{socket}）を作れない（LOCAL_ISSUES_ADMIN_SOCKET で替えられる）: {e}")
+    })?;
     // 待ち受けた所を出す（port を 0 にして空いた port を取らせた時も、取れた port が読める）。
     tracing::info!(
         "local-issues {} listen={} db={}",
@@ -85,31 +88,46 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
         listener.local_addr()?,
         path
     );
+    // 止める合図か、どちらかの口の終わり（誤り・panic）で、もう一方にも止めを送り、両方が終わってから DB を閉じる。
     let (stop, stopped) = tokio::sync::watch::channel(());
-    let admin_server = {
-        let mut stopped = stopped;
-        tokio::spawn(
-            axum::serve(
-                admin_listener,
-                admin::admin_app(db.clone(), REQUEST_TIMEOUT),
-            )
-            .with_graceful_shutdown(async move {
-                let _ = stopped.changed().await;
-            })
-            .into_future(),
-        )
+    let wait_stop = |mut stopped: tokio::sync::watch::Receiver<()>| async move {
+        let _ = stopped.changed().await;
     };
-    axum::serve(listener, app(db.clone()))
-        .with_graceful_shutdown(async move {
-            let name = tokio::select! {
-                _ = term.recv() => "SIGTERM",
-                _ = int.recv() => "SIGINT",
-            };
-            tracing::info!("signal {name}");
-            let _ = stop.send(());
-        })
-        .await?;
-    admin_server.await??;
+    let mut admin_server = tokio::spawn(
+        axum::serve(
+            admin_listener,
+            admin::admin_app(db.clone(), REQUEST_TIMEOUT),
+        )
+        .with_graceful_shutdown(wait_stop(stopped.clone()))
+        .into_future(),
+    );
+    let mut tcp_server = tokio::spawn(
+        axum::serve(listener, app(db.clone()))
+            .with_graceful_shutdown(wait_stop(stopped))
+            .into_future(),
+    );
+    // 先に終わった口の結び（合図なら両方 None）。終わった JoinHandle は 2 度待てないので、ここで受けた結びを使う。
+    let (mut tcp, mut admin) = (None, None);
+    let early = tokio::select! {
+        _ = term.recv() => { tracing::info!("signal SIGTERM"); None }
+        _ = int.recv() => { tracing::info!("signal SIGINT"); None }
+        r = &mut tcp_server => { tcp = Some(r); Some("TCP の口") }
+        r = &mut admin_server => { admin = Some(r); Some("container の中の口") }
+    };
+    let _ = stop.send(());
+    let tcp = match tcp {
+        Some(r) => r,
+        None => tcp_server.await,
+    };
+    let admin = match admin {
+        Some(r) => r,
+        None => admin_server.await,
+    };
     db.close().await;
+    tcp??;
+    admin??;
+    if let Some(which) = early {
+        return Err(format!("{which}が、止める合図の前に終わった").into());
+    }
     Ok(())
 }

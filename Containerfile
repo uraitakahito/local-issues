@@ -21,7 +21,9 @@ RUN set -eu; arch="$(uname -m)"; \
     rm /tmp/cargo-about.tar.gz
 WORKDIR /src
 COPY . .
-RUN cargo build --release --locked -p local-issues --bin local-issues-server && mkdir -p /data /run/local-issues && chmod 700 /run/local-issues
+# 空の置き場（DB の /data と、container の中だけの口の /run/local-issues）は 1 つの COPY で写す（layer を増やさない）。
+RUN cargo build --release --locked -p local-issues --bin local-issues-server \
+ && mkdir -p /out/data /out/run/local-issues && chmod 700 /out/run/local-issues
 # 許しの文: 第三者の crate の一覧（cargo-about。about.toml・about.hbs）・Rust の std とその依存（toolchain が持つ
 # COPYRIGHT-library.html）・static に入る musl libc（licenses/musl-COPYRIGHT）・LICENSE も authors も持たない
 # crate の著作権の行（licenses/third-party-holders.txt）・local-issues 自身の LICENSE。
@@ -35,10 +37,9 @@ RUN cargo fetch --locked && mkdir /licenses \
 
 FROM scratch
 COPY --from=build /src/target/release/local-issues-server /local-issues-server
-# DB の置き場。動かす時に volume を付ける。
-COPY --from=build /data /data
-# container の中だけの口（出してよい owner の一覧を書く unix socket）の置き場。volume も port も付けない。
-COPY --from=build /run/local-issues /run/local-issues
+# DB の置き場 /data（動かす時に volume を付ける）と、container の中だけの口（出してよい owner の一覧を書く unix socket）の置き場
+# /run/local-issues（volume も port も付けない）。
+COPY --from=build /out/ /
 COPY --from=build /licenses /licenses
 ENV LOCAL_ISSUES_DB=/data/local-issues.db LOCAL_ISSUES_LISTEN=0.0.0.0:8080 LOCAL_ISSUES_ADMIN_SOCKET=/run/local-issues/admin.sock
 EXPOSE 8080
