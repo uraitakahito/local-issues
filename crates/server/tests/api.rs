@@ -780,3 +780,53 @@ async fn backup_returns_a_database() {
         .collect();
     assert!(names.iter().all(|n| !n.contains(".backup-")), "{names:?}");
 }
+
+/// 控えの道は、browser の中のページからの要求を断り、HEAD では控えを作らない。
+#[tokio::test]
+async fn backup_refuses_pages_and_head() {
+    let app = App::new().await;
+    for (name, value) in [
+        ("origin", "http://example.com"),
+        ("sec-fetch-site", "cross-site"),
+    ] {
+        let response = app
+            .router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/backup")
+                    .header("host", "127.0.0.1")
+                    .header(name, value)
+                    .body(Body::empty())
+                    .expect("要求"),
+            )
+            .await
+            .expect("答える");
+        assert_eq!(response.status(), StatusCode::FORBIDDEN, "{name}");
+    }
+    let response = app
+        .router
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::HEAD)
+                .uri("/api/backup")
+                .header("host", "127.0.0.1")
+                .body(Body::empty())
+                .expect("要求"),
+        )
+        .await
+        .expect("答える");
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        response.headers()["content-type"],
+        "application/vnd.sqlite3"
+    );
+    let bytes = response
+        .into_body()
+        .collect()
+        .await
+        .expect("本文")
+        .to_bytes();
+    assert!(bytes.is_empty());
+}

@@ -148,11 +148,12 @@ fn decimal(s: &str) -> Option<u64> {
 }
 
 /// 字の中の `local-<数>` を、出た順に拾う（大文字・小文字を問わない。在る課題かは見ない）。
-/// 前と後ろが英数字・`_`・`-` の所（`xlocal-1`・`local-1a`・`local-12-3` など）は番号の字と見ない。
+/// 前と後ろが英字・数字の所（`xlocal-1`・`local-1a` など）は番号の字と見ない。`-`・`_`・`.`・`/` は区切りと見て拾う
+/// （branch・file・見出しの名に入れた形 `local-12-fix`・`fix-local-12`・`notes_local-5.md` も、外へ写した番号として当てる）。
 /// 外へ出す字がローカルの課題を写していないかを当てるのに使う。
 pub fn find_local_numbers(text: &str) -> Vec<LocalNumber> {
     let bytes = text.as_bytes();
-    let word = |b: u8| b.is_ascii_alphanumeric() || b == b'_' || b == b'-';
+    let word = |b: u8| b.is_ascii_alphanumeric();
     let mut found = Vec::new();
     let mut i = 0;
     while i + LOCAL_PREFIX.len() < bytes.len() {
@@ -232,11 +233,17 @@ mod tests {
     }
 
     #[test]
-    fn find_local_numbers_skips_other_words() {
-        assert!(
-            numbers("xlocal-1 local-1a local-0 local-01 local- local-12-3 my_local-5 a-local-6")
-                .is_empty()
+    fn find_local_numbers_reads_names() {
+        assert_eq!(
+            numbers("local-12-fix-login fix-local-13 notes_local-5.md a-local-6 feature/LOCAL-7"),
+            [12, 13, 5, 6, 7]
         );
+        assert_eq!(numbers("local-12-3"), [12]);
+    }
+
+    #[test]
+    fn find_local_numbers_skips_other_words() {
+        assert!(numbers("xlocal-1 local-1a local-0 local-01 local- 9local-2").is_empty());
         assert!(numbers("").is_empty());
         assert!(numbers("local").is_empty());
     }
