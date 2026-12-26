@@ -2,6 +2,7 @@
 
 ## 未公開
 
+- roster の設定（`.claude/roles/config.jsonc`）の `local-issues` の環境に、host を起こし直した後に `roster setup` が起こす `start`・確かめる `healthz`・版を比べる `version` を足した（AI-119 の段 4）。
 - 定義の `Unavailable` の文に、書く操作の 503 の読み方（書けたか分からない・`CreateIssue` と `UnlinkIssue` の送り直し）を足した（文だけ。形は変えない）。
 
 ## 0.1.0
