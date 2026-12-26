@@ -38,9 +38,13 @@ jobs:
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "tag が main の上に無い" >&2; exit 1; }
       # 出どころの記録（provenance・SBOM）は付けない。付ける時は、中身を見てから。
       # label は、もう public な値の 3 つだけ（ci/check-image.sh が名を突き合わせる）。ARG・--build-arg・--secret は使わない。
+      # 基の image の取り直しと予備への替えは ci.yml の job image と同じ（ci/pull-base-image.sh。AI-123）。予備は同じ digest なので、中身は変わらない。
+      - name: 基の image を取る
+        run: ci/pull-base-image.sh Containerfile "$RUNNER_TEMP/base-image.args"
       - name: image を作る
         run: |
-          docker build --provenance=false --sbom=false -f Containerfile -t local-issues:release \
+          mapfile -t base < "$RUNNER_TEMP/base-image.args"
+          docker build "${base[@]}" --provenance=false --sbom=false -f Containerfile -t local-issues:release \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.version=${GITHUB_REF_NAME#v}" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \

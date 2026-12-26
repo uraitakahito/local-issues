@@ -17,6 +17,7 @@
 | 定義が出した版から壊れていないか | `ci/gen.sh --diff` | CI |
 | 出した移行を替えていないか | `ci/check-migrations.sh` | push の前と CI |
 | image に入ってよい物だけが入り、動くか | `ci/check-image.sh`・`ci/smoke-image.sh`（[release を出す](release.md) の「image に入る物」） | CI（job `image`）と release |
+| 基の image の取り直しと予備への替え | `ci/test-pull-base-image.sh`（[release を出す](release.md) の「image に入る物」） | push の前と CI |
 | 本 | `mdbook build docs` | push の前と CI |
 | 弱点と license | `cargo deny check advisories licenses` | CI（PR ごとと週に 1 度） |
 
