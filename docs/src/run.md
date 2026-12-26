@@ -46,7 +46,6 @@ container volume create local-issues-data-v1
 container run -d --name local-issues.box -p 127.0.0.1:8811:8080 -v local-issues-data-v1:/data -m 200M --cpus 1 ghcr.io/uraitakahito/local-issues:v0.1.0
 ```
 
-- 0.1.0 を出すまでは、image は無い（作っている途中）。
 - digest の見方: `container image inspect` の行が出す値のどれかが、release の digest と同じならよい。Apple Container の `container image list` に出る digest は、Apple Container が付ける別の値なので、比べるのに使わない。
 - `container volume create` は初めての時だけ。2 度目からは、volume はもうある。
 - 起きる時に、まだ当てていない移行の SQL（`crates/server/migrations/`）を DB に当てる。DB の file が無ければ 600 で作り、在れば 600 に直す。
