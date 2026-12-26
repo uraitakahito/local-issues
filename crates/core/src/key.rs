@@ -2,8 +2,10 @@
 //!
 //! - ローカルの課題の番号は `local-12` の形。読む時は大文字・小文字を問わず、出す時はいつも小文字にする
 //!   （大文字の `LOCAL-12` は Jira の Key の形 `ABC-12` に当たり、roster が Jira へ回すため）。
+//!   同じ訳で、Jira の project `LOCAL` の課題は外の課題として読まない（`LOCAL-12` は、どの入口でもローカルの課題）。
 //! - 外の課題の Key は、Jira の `ABC-12` と GitHub の `owner/repo#12`。GitHub の owner と repo は大文字・小文字を
-//!   分けないので、小文字に寄せて持つ（`Org/Repo#1` と `org/repo#1` を同じ課題にする）。
+//!   分けないので、小文字に寄せて持つ（`Org/Repo#1` と `org/repo#1` を同じ課題にする）。owner には `_` も許す
+//!   （GitHub の Enterprise Managed Users の利用者の名は `name_shortcode` の形で、その人の repo の課題も結べるように）。
 //! - roster の課題の Key は `t-` と英小文字・数字 4 字（roster の `t-` の形と同じ）。
 
 use std::fmt;
@@ -67,7 +69,7 @@ impl ExternalKey {
         let first = chars.next()?;
         let rest_ok = chars.clone().count() >= 1
             && chars.all(|c| c.is_ascii_uppercase() || c.is_ascii_digit());
-        if !first.is_ascii_uppercase() || !rest_ok {
+        if !first.is_ascii_uppercase() || !rest_ok || project == "LOCAL" {
             return None;
         }
         Some(Self::Jira {
@@ -145,12 +147,13 @@ fn decimal(s: &str) -> Option<u64> {
     s.parse().ok()
 }
 
-/// GitHub の owner の名（英数字と -。頭と終わりは - でない。39 字まで）。
+/// GitHub の owner の名（英数字と - と _。頭と終わりは - でない。39 字まで。_ は Enterprise Managed Users の利用者の名）。
 fn github_owner(s: &str) -> bool {
     (1..=39).contains(&s.len())
         && !s.starts_with('-')
         && !s.ends_with('-')
-        && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
 }
 
 /// GitHub の repo の名（英数字と . _ -。100 字まで。`.` と `..` は名にならない）。
@@ -199,6 +202,7 @@ mod tests {
             "locale-1",
             "lo",
             "local-١",
+            "local-18446744073709551616",
         ] {
             assert_eq!(LocalNumber::parse(s), None, "{s}");
         }
@@ -208,19 +212,36 @@ mod tests {
     #[test]
     fn jira_key_is_uppercase_only() {
         assert_eq!(
-            ExternalKey::parse("AI-119"),
+            ExternalKey::parse("EXAMPLE-119"),
             Some(ExternalKey::Jira {
-                project: "AI".into(),
+                project: "EXAMPLE".into(),
                 number: 119
             })
         );
         assert_eq!(
-            ExternalKey::parse("HEPTASCOPE-8").map(|k| k.to_string()),
-            Some("HEPTASCOPE-8".into())
+            ExternalKey::parse("SAMPLE2-8").map(|k| k.to_string()),
+            Some("SAMPLE2-8".into())
         );
-        for s in ["ai-119", "A-1", "1A-2", "AI-0", "AI-", "AI-01"] {
+        for s in [
+            "example-119",
+            "E-1",
+            "1E-2",
+            "EXAMPLE-0",
+            "EXAMPLE-",
+            "EXAMPLE-01",
+            "EXAMPLE-18446744073709551616",
+        ] {
             assert_eq!(ExternalKey::parse(s), None, "{s}");
         }
+    }
+
+    #[test]
+    fn local_is_never_a_jira_project() {
+        assert_eq!(ExternalKey::parse("LOCAL-12"), None);
+        assert_eq!(
+            LinkTarget::parse("LOCAL-12"),
+            LocalNumber::new(12).map(LinkTarget::Local)
+        );
     }
 
     #[test]
@@ -246,9 +267,30 @@ mod tests {
             "org/repo",
             "org/re po#1",
             "a/b/c#1",
+            "org/repo#18446744073709551616",
         ] {
             assert_eq!(ExternalKey::parse(s), None, "{s}");
         }
+    }
+
+    #[test]
+    fn github_name_lengths() {
+        let owner39 = "o".repeat(39);
+        let owner40 = "o".repeat(40);
+        let repo100 = "r".repeat(100);
+        let repo101 = "r".repeat(101);
+        assert!(ExternalKey::parse(&format!("{owner39}/repo#1")).is_some());
+        assert_eq!(ExternalKey::parse(&format!("{owner40}/repo#1")), None);
+        assert!(ExternalKey::parse(&format!("example/{repo100}#1")).is_some());
+        assert_eq!(ExternalKey::parse(&format!("example/{repo101}#1")), None);
+    }
+
+    #[test]
+    fn github_owner_may_have_underscore() {
+        assert_eq!(
+            ExternalKey::parse("Jdoe_Example/tools#5").map(|k| k.to_string()),
+            Some("jdoe_example/tools#5".into())
+        );
     }
 
     #[test]
@@ -258,18 +300,18 @@ mod tests {
             LocalNumber::new(3).map(LinkTarget::Local)
         );
         assert_eq!(
-            LinkTarget::parse("t-x7k2"),
-            Some(LinkTarget::Roster("t-x7k2".into()))
+            LinkTarget::parse("t-abcd"),
+            Some(LinkTarget::Roster("t-abcd".into()))
         );
         assert!(matches!(
-            LinkTarget::parse("AI-1"),
+            LinkTarget::parse("EXAMPLE-1"),
             Some(LinkTarget::External(ExternalKey::Jira { .. }))
         ));
         assert!(matches!(
             LinkTarget::parse("o/r#1"),
             Some(LinkTarget::External(ExternalKey::GitHub { .. }))
         ));
-        assert_eq!(LinkTarget::parse("t-X7K2"), None);
+        assert_eq!(LinkTarget::parse("t-ABCD"), None);
         assert_eq!(LinkTarget::parse("gh-12"), None);
     }
 }

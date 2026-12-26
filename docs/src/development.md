@@ -19,7 +19,7 @@ push の前に流す物は `.claude/roles/config.jsonc` の `push` の欄に書�
 
 ## 試験と例のデータ
 
-この repo は公開なので、試験・例・docs には作り物の Key と題だけを使う（`EXAMPLE-1`・`example/repo#1`・`local-1`）。本物の課題・会社の課題の Key や題・会社の owner の名を書かない。
+この repo は公開なので、試験・例・docs のデータ（課題の Key・題・本文・owner の名）には、作り物と分かる物だけを使う（`EXAMPLE-1`・`example/repo#1`・`local-1`・`t-abcd`）。本物の課題の Key や中身・会社の課題の Key や題・会社の owner の名を書かない。CHANGELOG と commit に、この repo を作る roster の課題の Key（`AI-119` の段）を書くのは、作業の印で、データではない。
 
 ## crate
 
