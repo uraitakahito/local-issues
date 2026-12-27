@@ -337,6 +337,8 @@ mod create_issue_test {
                             body: ::std::option::Option::None,
                             status: ::std::option::Option::None,
                             expected_wait: ::std::option::Option::None,
+                            counterpart: ::std::option::Option::None,
+                            parent: ::std::option::Option::None,
                         };
                         ::pretty_assertions::assert_eq!(input, expected);
                         let output = crate::output::CreateIssueOutput {
@@ -356,6 +358,10 @@ mod create_issue_test {
                                 body: "".to_owned(),
                                 raised: ::std::option::Option::None,
                                 expected_wait: ::std::option::Option::None,
+                                counterpart: ::std::option::Option::None,
+                                counterpart_ref: ::std::option::Option::None,
+                                counterpart_lost_at: ::std::option::Option::None,
+                                parent: ::std::option::Option::None,
                             },
                         };
                         Ok(output)
@@ -615,6 +621,74 @@ mod list_issues_test {
                             status: ::std::option::Option::Some("todo".to_owned()),
                             linked_to: ::std::option::Option::Some("EXAMPLE-1".to_owned()),
                             max_results: ::std::option::Option::Some(10),
+                            parent: ::std::option::Option::None,
+                            counterpart: ::std::option::Option::None,
+                            has_counterpart: ::std::option::Option::None,
+                            next_token: ::std::option::Option::None,
+                        };
+                        ::pretty_assertions::assert_eq!(input, expected);
+                        let output = crate::output::ListIssuesOutput {
+                            issues: vec![],
+                            next_token: ::std::option::Option::None,
+                        };
+                        Ok(output)
+                    };
+                    sender.send(()).await.expect("receiver dropped early");
+                    result
+                }
+            },
+        )
+        .build_unchecked();
+        let http_response = ::tower::ServiceExt::oneshot(service, http_request)
+            .await
+            .expect("unable to make an HTTP request");
+        assert!(
+            receiver.recv().await.is_some(),
+            "we expected operation handler to be invoked but it was not entered"
+        );
+    }
+
+    /// 親・対・対かの絞りも query
+    /// Test ID: LocalIssuesListIssuesCounterpartRequest
+    #[::tokio::test]
+    #[::tracing_test::traced_test]
+    async fn local_issues_list_issues_counterpart_request_request() {
+        #[allow(unused_mut)]
+        let mut http_request = ::http_1x::Request::builder()
+            .uri("/issues")
+            .method("GET")
+            .body(::aws_smithy_http_server::body::boxed(
+                ::http_body_util::Empty::new(),
+            ))
+            .unwrap();
+        *http_request.uri_mut() =
+            "/issues?parent=local-1&counterpart=EXAMPLE-1&hasCounterpart=true&maxResults=10"
+                .parse()
+                .unwrap();
+        #[allow(unused_mut)]
+        let (sender, mut receiver) = ::tokio::sync::mpsc::channel(1);
+        let config = crate::service::LocalIssuesConfig::builder().build();
+        let service = crate::service::LocalIssues::builder::<
+            ::aws_smithy_http_server::body::BoxBody,
+            _,
+            _,
+            _,
+        >(config)
+        .list_issues(
+            // Rust 1.94+ flags the moved `sender` as "value captured is never read"
+            // since `send()` only borrows it.
+            #[allow(unused_assignments)]
+            move |input: crate::input::ListIssuesInput| {
+                let sender = sender.clone();
+                async move {
+                    let result = {
+                        let expected = crate::input::ListIssuesInput {
+                            parent: ::std::option::Option::Some("local-1".to_owned()),
+                            counterpart: ::std::option::Option::Some("EXAMPLE-1".to_owned()),
+                            has_counterpart: ::std::option::Option::Some(true),
+                            max_results: ::std::option::Option::Some(10),
+                            status: ::std::option::Option::None,
+                            linked_to: ::std::option::Option::None,
                             next_token: ::std::option::Option::None,
                         };
                         ::pretty_assertions::assert_eq!(input, expected);
@@ -1137,6 +1211,189 @@ impl
 
 ::pin_project_lite::pin_project! {
     /// A [`Future`](std::future::Future) aggregating the body bytes of a [`Request`] and constructing the
+    /// [`PairIssueInput`](crate::input::PairIssueInput) using modelled bindings.
+    pub struct PairIssueInputFuture {
+        inner: std::pin::Pin<Box<dyn std::future::Future<Output = Result<crate::input::PairIssueInput, ::aws_smithy_http_server::protocol::rest_json_1::runtime_error::RuntimeError>> + Send>>
+    }
+}
+
+impl std::future::Future for PairIssueInputFuture {
+    type Output = Result<
+        crate::input::PairIssueInput,
+        ::aws_smithy_http_server::protocol::rest_json_1::runtime_error::RuntimeError,
+    >;
+
+    fn poll(
+        self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<Self::Output> {
+        let this = self.project();
+        this.inner.as_mut().poll(cx)
+    }
+}
+
+impl<B>
+    ::aws_smithy_http_server::request::FromRequest<
+        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+        B,
+    > for crate::input::PairIssueInput
+where
+    B: ::aws_smithy_http_server::body::HttpBody + Send,
+    B: 'static,
+
+    B::Data: Send,
+    ::aws_smithy_http_server::protocol::rest_json_1::rejection::RequestRejection:
+        From<<B as ::aws_smithy_http_server::body::HttpBody>::Error>,
+{
+    type Rejection = ::aws_smithy_http_server::protocol::rest_json_1::runtime_error::RuntimeError;
+    type Future = PairIssueInputFuture;
+
+    fn from_request(request: ::http_1x::Request<B>) -> Self::Future {
+        let fut = async move {
+            if !::aws_smithy_http_server::protocol::accept_header_classifier(
+                request.headers(),
+                &crate::mimes::CONTENT_TYPE_APPLICATION_JSON,
+            ) {
+                return Err(::aws_smithy_http_server::protocol::rest_json_1::rejection::RequestRejection::NotAcceptable);
+            }
+            crate::protocol_serde::shape_pair_issue::de_pair_issue_http_request(request).await
+        };
+        use ::futures_util::future::TryFutureExt;
+        let fut = fut.map_err(
+            |e: ::aws_smithy_http_server::protocol::rest_json_1::rejection::RequestRejection| {
+                ::tracing::debug!(error = %e, "failed to deserialize request");
+                ::aws_smithy_http_server::protocol::rest_json_1::runtime_error::RuntimeError::from(
+                    e,
+                )
+            },
+        );
+        PairIssueInputFuture {
+            inner: Box::pin(fut),
+        }
+    }
+}
+impl
+    ::aws_smithy_http_server::response::IntoResponse<
+        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+    > for crate::output::PairIssueOutput
+{
+    fn into_response(self) -> ::aws_smithy_http_server::response::Response {
+        match crate::protocol_serde::shape_pair_issue::ser_pair_issue_http_response(self) {
+            Ok(response) => response,
+            Err(e) => {
+                ::tracing::error!(error = %e, "failed to serialize response");
+                ::aws_smithy_http_server::response::IntoResponse::<::aws_smithy_http_server::protocol::rest_json_1::RestJson1>::into_response(::aws_smithy_http_server::protocol::rest_json_1::runtime_error::RuntimeError::from(e))
+            }
+        }
+    }
+}
+impl
+    ::aws_smithy_http_server::response::IntoResponse<
+        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+    > for crate::error::PairIssueError
+{
+    fn into_response(self) -> ::aws_smithy_http_server::response::Response {
+        match crate::protocol_serde::shape_pair_issue::ser_pair_issue_http_error(&self) {
+            Ok(mut response) => {
+                response.extensions_mut().insert(
+                    ::aws_smithy_http_server::extension::ModeledErrorExtension::new(self.name()),
+                );
+                response
+            }
+            Err(e) => {
+                ::tracing::error!(error = %e, "failed to serialize response");
+                ::aws_smithy_http_server::response::IntoResponse::<::aws_smithy_http_server::protocol::rest_json_1::RestJson1>::into_response(::aws_smithy_http_server::protocol::rest_json_1::runtime_error::RuntimeError::from(e))
+            }
+        }
+    }
+}
+
+#[allow(unreachable_code, unused_variables)]
+#[cfg(test)]
+mod pair_issue_test {
+
+    /// 対の Key と写しの題は本文
+    /// Test ID: LocalIssuesPairIssueRequest
+    #[::tokio::test]
+    #[::tracing_test::traced_test]
+    async fn local_issues_pair_issue_request_request() {
+        #[allow(unused_mut)]
+                    let mut http_request = ::http_1x::Request::builder()
+                        .uri("/issues/local-1/counterpart")
+                        .method("PUT")
+        .header("Content-Type", "application/json")
+        .body(::aws_smithy_http_server::body::boxed(::http_body_util::Full::new(
+                            ::bytes::Bytes::copy_from_slice(
+                                &::aws_smithy_protocol_test::decode_body_data("{\"counterpart\":\"EXAMPLE-1\",\"title\":\"作り物の外の課題\",\"actor\":\"example-actor\"}".as_bytes(), ::aws_smithy_protocol_test::MediaType::from("application/json"))
+                            )
+                        ))).unwrap();
+        #[allow(unused_mut)]
+        let (sender, mut receiver) = ::tokio::sync::mpsc::channel(1);
+        let config = crate::service::LocalIssuesConfig::builder().build();
+        let service = crate::service::LocalIssues::builder::<
+            ::aws_smithy_http_server::body::BoxBody,
+            _,
+            _,
+            _,
+        >(config)
+        .pair_issue(
+            // Rust 1.94+ flags the moved `sender` as "value captured is never read"
+            // since `send()` only borrows it.
+            #[allow(unused_assignments)]
+            move |input: crate::input::PairIssueInput| {
+                let sender = sender.clone();
+                async move {
+                    let result = {
+                        let expected = crate::input::PairIssueInput {
+                            key: "local-1".to_owned(),
+                            counterpart: "EXAMPLE-1".to_owned(),
+                            title: "作り物の外の課題".to_owned(),
+                            actor: "example-actor".to_owned(),
+                        };
+                        ::pretty_assertions::assert_eq!(input, expected);
+                        let output = crate::output::PairIssueOutput {
+                            issue: crate::model::Issue {
+                                key: "".to_owned(),
+                                title: "".to_owned(),
+                                status: "".to_owned(),
+                                created_at: ::aws_smithy_types::DateTime::from_fractional_secs(
+                                    0, 0_f64,
+                                ),
+                                created_by: "".to_owned(),
+                                updated_at: ::aws_smithy_types::DateTime::from_fractional_secs(
+                                    0, 0_f64,
+                                ),
+                                updated_by: "".to_owned(),
+                                links: vec![],
+                                body: "".to_owned(),
+                                raised: ::std::option::Option::None,
+                                expected_wait: ::std::option::Option::None,
+                                counterpart: ::std::option::Option::None,
+                                counterpart_ref: ::std::option::Option::None,
+                                counterpart_lost_at: ::std::option::Option::None,
+                                parent: ::std::option::Option::None,
+                            },
+                        };
+                        Ok(output)
+                    };
+                    sender.send(()).await.expect("receiver dropped early");
+                    result
+                }
+            },
+        )
+        .build_unchecked();
+        let http_response = ::tower::ServiceExt::oneshot(service, http_request)
+            .await
+            .expect("unable to make an HTTP request");
+        assert!(
+            receiver.recv().await.is_some(),
+            "we expected operation handler to be invoked but it was not entered"
+        );
+    }
+}
+
+::pin_project_lite::pin_project! {
+    /// A [`Future`](std::future::Future) aggregating the body bytes of a [`Request`] and constructing the
     /// [`PutExternalRefInput`](crate::input::PutExternalRefInput) using modelled bindings.
     pub struct PutExternalRefInputFuture {
         inner: std::pin::Pin<Box<dyn std::future::Future<Output = Result<crate::input::PutExternalRefInput, ::aws_smithy_http_server::protocol::rest_json_1::runtime_error::RuntimeError>> + Send>>
@@ -1235,6 +1492,197 @@ impl
                 ::aws_smithy_http_server::response::IntoResponse::<::aws_smithy_http_server::protocol::rest_json_1::RestJson1>::into_response(::aws_smithy_http_server::protocol::rest_json_1::runtime_error::RuntimeError::from(e))
             }
         }
+    }
+}
+
+::pin_project_lite::pin_project! {
+    /// A [`Future`](std::future::Future) aggregating the body bytes of a [`Request`] and constructing the
+    /// [`SyncCounterpartInput`](crate::input::SyncCounterpartInput) using modelled bindings.
+    pub struct SyncCounterpartInputFuture {
+        inner: std::pin::Pin<Box<dyn std::future::Future<Output = Result<crate::input::SyncCounterpartInput, ::aws_smithy_http_server::protocol::rest_json_1::runtime_error::RuntimeError>> + Send>>
+    }
+}
+
+impl std::future::Future for SyncCounterpartInputFuture {
+    type Output = Result<
+        crate::input::SyncCounterpartInput,
+        ::aws_smithy_http_server::protocol::rest_json_1::runtime_error::RuntimeError,
+    >;
+
+    fn poll(
+        self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<Self::Output> {
+        let this = self.project();
+        this.inner.as_mut().poll(cx)
+    }
+}
+
+impl<B>
+    ::aws_smithy_http_server::request::FromRequest<
+        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+        B,
+    > for crate::input::SyncCounterpartInput
+where
+    B: ::aws_smithy_http_server::body::HttpBody + Send,
+    B: 'static,
+
+    B::Data: Send,
+    ::aws_smithy_http_server::protocol::rest_json_1::rejection::RequestRejection:
+        From<<B as ::aws_smithy_http_server::body::HttpBody>::Error>,
+{
+    type Rejection = ::aws_smithy_http_server::protocol::rest_json_1::runtime_error::RuntimeError;
+    type Future = SyncCounterpartInputFuture;
+
+    fn from_request(request: ::http_1x::Request<B>) -> Self::Future {
+        let fut = async move {
+            if !::aws_smithy_http_server::protocol::accept_header_classifier(
+                request.headers(),
+                &crate::mimes::CONTENT_TYPE_APPLICATION_JSON,
+            ) {
+                return Err(::aws_smithy_http_server::protocol::rest_json_1::rejection::RequestRejection::NotAcceptable);
+            }
+            crate::protocol_serde::shape_sync_counterpart::de_sync_counterpart_http_request(request)
+                .await
+        };
+        use ::futures_util::future::TryFutureExt;
+        let fut = fut.map_err(
+            |e: ::aws_smithy_http_server::protocol::rest_json_1::rejection::RequestRejection| {
+                ::tracing::debug!(error = %e, "failed to deserialize request");
+                ::aws_smithy_http_server::protocol::rest_json_1::runtime_error::RuntimeError::from(
+                    e,
+                )
+            },
+        );
+        SyncCounterpartInputFuture {
+            inner: Box::pin(fut),
+        }
+    }
+}
+impl
+    ::aws_smithy_http_server::response::IntoResponse<
+        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+    > for crate::output::SyncCounterpartOutput
+{
+    fn into_response(self) -> ::aws_smithy_http_server::response::Response {
+        match crate::protocol_serde::shape_sync_counterpart::ser_sync_counterpart_http_response(
+            self,
+        ) {
+            Ok(response) => response,
+            Err(e) => {
+                ::tracing::error!(error = %e, "failed to serialize response");
+                ::aws_smithy_http_server::response::IntoResponse::<::aws_smithy_http_server::protocol::rest_json_1::RestJson1>::into_response(::aws_smithy_http_server::protocol::rest_json_1::runtime_error::RuntimeError::from(e))
+            }
+        }
+    }
+}
+impl
+    ::aws_smithy_http_server::response::IntoResponse<
+        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+    > for crate::error::SyncCounterpartError
+{
+    fn into_response(self) -> ::aws_smithy_http_server::response::Response {
+        match crate::protocol_serde::shape_sync_counterpart::ser_sync_counterpart_http_error(&self)
+        {
+            Ok(mut response) => {
+                response.extensions_mut().insert(
+                    ::aws_smithy_http_server::extension::ModeledErrorExtension::new(self.name()),
+                );
+                response
+            }
+            Err(e) => {
+                ::tracing::error!(error = %e, "failed to serialize response");
+                ::aws_smithy_http_server::response::IntoResponse::<::aws_smithy_http_server::protocol::rest_json_1::RestJson1>::into_response(::aws_smithy_http_server::protocol::rest_json_1::runtime_error::RuntimeError::from(e))
+            }
+        }
+    }
+}
+
+#[allow(unreachable_code, unused_variables)]
+#[cfg(test)]
+mod sync_counterpart_test {
+
+    /// Key（/・# を持つ）は本文
+    /// Test ID: LocalIssuesSyncCounterpartRequest
+    #[::tokio::test]
+    #[::tracing_test::traced_test]
+    async fn local_issues_sync_counterpart_request_request() {
+        #[allow(unused_mut)]
+                    let mut http_request = ::http_1x::Request::builder()
+                        .uri("/counterparts")
+                        .method("PUT")
+        .header("Content-Type", "application/json")
+        .body(::aws_smithy_http_server::body::boxed(::http_body_util::Full::new(
+                            ::bytes::Bytes::copy_from_slice(
+                                &::aws_smithy_protocol_test::decode_body_data("{\"counterpart\":\"example/repo#1\",\"url\":\"https://example.com/1\",\"title\":\"作り物の外の課題\",\"state\":\"open\",\"category\":\"todo\",\"actor\":\"example-actor\"}".as_bytes(), ::aws_smithy_protocol_test::MediaType::from("application/json"))
+                            )
+                        ))).unwrap();
+        #[allow(unused_mut)]
+        let (sender, mut receiver) = ::tokio::sync::mpsc::channel(1);
+        let config = crate::service::LocalIssuesConfig::builder().build();
+        let service = crate::service::LocalIssues::builder::<
+            ::aws_smithy_http_server::body::BoxBody,
+            _,
+            _,
+            _,
+        >(config)
+        .sync_counterpart(
+            // Rust 1.94+ flags the moved `sender` as "value captured is never read"
+            // since `send()` only borrows it.
+            #[allow(unused_assignments)]
+            move |input: crate::input::SyncCounterpartInput| {
+                let sender = sender.clone();
+                async move {
+                    let result = {
+                        let expected = crate::input::SyncCounterpartInput {
+                            counterpart: "example/repo#1".to_owned(),
+                            url: "https://example.com/1".to_owned(),
+                            title: "作り物の外の課題".to_owned(),
+                            state: "open".to_owned(),
+                            category: ::std::option::Option::Some("todo".to_owned()),
+                            actor: "example-actor".to_owned(),
+                            lost: ::std::option::Option::None,
+                            moved_to: ::std::option::Option::None,
+                        };
+                        ::pretty_assertions::assert_eq!(input, expected);
+                        let output = crate::output::SyncCounterpartOutput {
+                            issue: crate::model::Issue {
+                                key: "".to_owned(),
+                                title: "".to_owned(),
+                                status: "".to_owned(),
+                                created_at: ::aws_smithy_types::DateTime::from_fractional_secs(
+                                    0, 0_f64,
+                                ),
+                                created_by: "".to_owned(),
+                                updated_at: ::aws_smithy_types::DateTime::from_fractional_secs(
+                                    0, 0_f64,
+                                ),
+                                updated_by: "".to_owned(),
+                                links: vec![],
+                                body: "".to_owned(),
+                                raised: ::std::option::Option::None,
+                                expected_wait: ::std::option::Option::None,
+                                counterpart: ::std::option::Option::None,
+                                counterpart_ref: ::std::option::Option::None,
+                                counterpart_lost_at: ::std::option::Option::None,
+                                parent: ::std::option::Option::None,
+                            },
+                        };
+                        Ok(output)
+                    };
+                    sender.send(()).await.expect("receiver dropped early");
+                    result
+                }
+            },
+        )
+        .build_unchecked();
+        let http_response = ::tower::ServiceExt::oneshot(service, http_request)
+            .await
+            .expect("unable to make an HTTP request");
+        assert!(
+            receiver.recv().await.is_some(),
+            "we expected operation handler to be invoked but it was not entered"
+        );
     }
 }
 

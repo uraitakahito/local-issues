@@ -3,7 +3,7 @@
   "info": {
     "title": "local-issues",
     "version": "2026-12-26",
-    "description": "CEO と AI だけが使う、手元の課題の置き場のサーバー。\n\n- URL は `http://127.0.0.1:8811/`。\n- 受けるのは、`Host` が 127.0.0.1・localhost の要求だけ。`Origin` の付いた書く要求も断る（どちらも 403）。\n- 本文を読めない時は、どの操作も 400（型は `SerializationException`）。\n- 本文は 4 MiB まで（413）。5 秒で答えられなければ 503。\n- 誤りの答えは、header `X-Amzn-Errortype` に型の名、本文に `{\"message\": …}`。\n- 課題の番号は `local-<数>`。受ける時は大文字・小文字を問わず、返す時はいつも小文字。\n- 書く操作の `actor` は、書いた人の名（roster が送る CEO・メンバーのセッションの名）。local-issues は名を確かめない\n  （CEO だけに許す操作の見分けは roster がする）。\n- local-issues は外（Jira・GitHub）へつながらない。外の課題の写しは roster が読んで送る（`PutExternalRef`）。"
+    "description": "CEO と AI だけが使う、手元の課題の置き場のサーバー。\n\n- URL は `http://127.0.0.1:8811/`。\n- 受けるのは、`Host` が 127.0.0.1・localhost の要求だけ。`Origin` の付いた書く要求も断る（どちらも 403）。\n- 本文を読めない時は、どの操作も 400（型は `SerializationException`）。\n- 本文は 4 MiB まで（413）。5 秒で答えられなければ 503。\n- 誤りの答えは、header `X-Amzn-Errortype` に型の名、本文に `{\"message\": …}`。\n- 課題の番号は `local-<数>`。受ける時は大文字・小文字を問わず、返す時はいつも小文字。\n- 書く操作の `actor` は、書いた人の名（roster が送る CEO・メンバーのセッションの名）。local-issues は名を確かめない\n  （CEO だけに許す操作の見分けは roster がする）。\n- local-issues は外（Jira・GitHub）へつながらない。外の課題の写しは roster が読んで送る（`PutExternalRef`・`SyncCounterpart`）。\n- 対の課題: Jira・GitHub の共有の課題 1 つに、ローカルの課題 1 つを対にする（`counterpart`）。正本は Jira・GitHub で、\n  対の課題の題と状態は roster の読み直し（`SyncCounterpart`）が書く（`UpdateIssue` では替えない）。\n- 子の課題: ローカルの課題は、ローカルの課題 1 つを親に持てる（`parent`）。親が済んでも子は閉じない。"
   },
   "paths": {
     "/check-outbound": {
@@ -84,6 +84,107 @@
         },
         "tags": [
           "外へ出す字の当て"
+        ]
+      }
+    },
+    "/counterparts": {
+      "put": {
+        "description": "roster が読んだ対の外の課題を書く。1 つの transaction で、写し（`PutExternalRef` と同じ）と、対の課題の題・状態・読めない印を書く。\n\n- 対の課題（`counterpart` の対）が無ければ 404。\n- 題: 対の課題の題を `title`（頭の 200 字）に替える（前後の空白は除く。写しにも同じ字を入れる）。\n- 状態: `category` から（`todo`→`todo`・`in_progress`→`in_progress`・`done`→`done`）。`category` が無ければ替えない。\n- `lost: true` なら読めない印（`counterpartLostAt`）を付ける（付いていれば初めの時刻のまま）。`lost` が無いか false なら外す。\n  読めない時も `url`・`title`・`state` は要る（前に読んだ写し（`counterpartRef`）をそのまま送る。送った物を書く）。\n- `movedTo`（外の課題が移った先）があれば、対の Key と写しの Key を `movedTo` に替える（`url`・`title`・`state` は移った先の物。\n  前の Key の写しは消す。結びの相手の Key は替えない）。移った先の対が別に在れば 409 `CounterpartExists`。\n- 何も替わらなければ、課題の変えた時刻は替えない（写した時刻は新しくする）。",
+        "operationId": "SyncCounterpart",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncCounterpartRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "SyncCounterpart 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncCounterpartResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NotFound 404 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CounterpartExists 409 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterpartExistsResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "外の課題の写し"
         ]
       }
     },
@@ -231,7 +332,7 @@
     },
     "/issues": {
       "get": {
-        "description": "課題の一覧（本文は無い）。\n\n- 並び: 上げた印のある課題を、上げた時刻の新しい順に頭へ。その後に残りを作った順（番号の小さい順）。読む側は並べ替えない。\n- 絞り: `status`（状態）・`linkedTo`（その相手に結んだ課題。外の課題から、結んだローカルの課題を引く）。\n- `nextToken` は、同じ絞りの前の答えの物を渡す（読めなければ 400）。",
+        "description": "課題の一覧（本文は無い）。\n\n- 並び: 上げた印のある課題を、上げた時刻の新しい順に頭へ。その後に残りを作った順（番号の小さい順）。読む側は並べ替えない。\n- 絞り: `status`（状態）・`linkedTo`（その相手に結んだ課題。外の課題から、結んだローカルの課題を引く）・\n  `parent`（その課題の子）・`counterpart`（その外の課題の対）・`hasCounterpart`（対か、対でないか）。いくつも送ると、みなに合う課題。\n- `nextToken` は、同じ絞りの前の答えの物を渡す（読めなければ 400）。",
         "operationId": "ListIssues",
         "parameters": [
           {
@@ -253,6 +354,34 @@
               "maxLength": 200,
               "minLength": 1,
               "description": "結ぶ相手の Key: 別のローカルの課題（`local-3`）・roster の課題（`t-abcd`）・Jira の課題（`ABC-12`）・\nGitHub の Issue か PR（`owner/repo#12`。owner と repo は小文字に寄せて持つ）。形は server が読む（違えば 400）。"
+            }
+          },
+          {
+            "name": "parent",
+            "in": "query",
+            "description": "課題の番号（`local-12`）。受ける時は大文字・小文字を問わない。",
+            "schema": {
+              "type": "string",
+              "pattern": "^[Ll][Oo][Cc][Aa][Ll]-[1-9][0-9]{0,15}$",
+              "description": "課題の番号（`local-12`）。受ける時は大文字・小文字を問わない。"
+            }
+          },
+          {
+            "name": "counterpart",
+            "in": "query",
+            "description": "外の課題の Key（Jira の `ABC-12` か GitHub の `owner/repo#12`）。形は server が読む（違えば 400）。",
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1,
+              "description": "外の課題の Key（Jira の `ABC-12` か GitHub の `owner/repo#12`）。形は server が読む（違えば 400）。"
+            }
+          },
+          {
+            "name": "hasCounterpart",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
             }
           },
           {
@@ -345,7 +474,7 @@
         ]
       },
       "post": {
-        "description": "課題を 1 つ足す。番号は server が採る（同時に足しても重ならない。消した番号も使い直さない）。",
+        "description": "課題を 1 つ足す。番号は server が採る（同時に足しても重ならない。消した番号も使い直さない）。\n\n- `counterpart` を付けると、その外の課題の対として作る。同じ外の課題の対が在れば 409 `CounterpartExists`（在る番号を返す）。\n- `parent` は在るローカルの課題だけ（無ければ 400）。",
         "operationId": "CreateIssue",
         "requestBody": {
           "content": {
@@ -384,6 +513,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CounterpartExists 409 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterpartExistsResponseContent"
                 }
               }
             }
@@ -518,7 +657,7 @@
         ]
       },
       "patch": {
-        "description": "課題の題・本文・状態・待ちを変える。送った欄だけを変える（1 つも無ければ 400）。\n待ちを外すのは `clearExpectedWait: true`（`expectedWait` と一緒に送ると 400）。",
+        "description": "課題の題・本文・状態・待ち・親を変える。送った欄だけを変える（1 つも無ければ 400）。\n待ちを外すのは `clearExpectedWait: true`（`expectedWait` と一緒に送ると 400）。親を外すのは `clearParent: true`（`parent` と一緒に送ると 400）。\n\n- 親: 在るローカルの課題 1 つ。無い課題・自分・自分を祖先に持つ課題（輪）は 400。\n- 対の課題（`counterpart` を持つ）の題と状態は替えない（400。正本は Jira・GitHub で、題と状態は roster の読み直しが書く）。\n  ただし読めない印（`counterpartLostAt`）の付いた対だけは、`note`（訳）を添えて状態を `done` にできる。\n  `note` は本文の終わりに 1 行足す（`済みにした訳（<書いた人>・<時刻>）: <note>`）。ほかの時に `note` を送ると 400。",
         "operationId": "UpdateIssue",
         "requestBody": {
           "content": {
@@ -620,9 +759,123 @@
         ]
       }
     },
+    "/issues/{key}/counterpart": {
+      "put": {
+        "description": "在る課題を、外の課題の対にする（個人の課題が先に在った時）。課題の題を写しの題（頭の 200 字）に替える。子はそのまま。\n\n- 名指した課題がもう別の外の課題の対なら 409 `CounterpartExists`（`key` は名指した課題）。同じ外の課題なら、題だけを替える。\n- 同じ外の課題の対が別に在れば 409 `CounterpartExists`（`key` はその課題）。\n- 写し（URL・状態）はここでは書かない（`SyncCounterpart` か `PutExternalRef` で書く）。",
+        "operationId": "PairIssue",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PairIssueRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "description": "課題の番号（`local-12`）。受ける時は大文字・小文字を問わない。",
+            "schema": {
+              "type": "string",
+              "pattern": "^[Ll][Oo][Cc][Aa][Ll]-[1-9][0-9]{0,15}$",
+              "description": "課題の番号（`local-12`）。受ける時は大文字・小文字を問わない。"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PairIssue 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairIssueResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NotFound 404 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CounterpartExists 409 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterpartExistsResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "課題"
+        ]
+      }
+    },
     "/issues/{key}/links": {
       "put": {
-        "description": "課題を相手に結ぶ（同じ相手・同じ種類の結びが在れば、そのまま返す）。相手がローカルの課題なら、在る課題だけ（自分は結べない）。",
+        "description": "課題を相手に結ぶ（同じ相手・同じ種類の結びが在れば、そのまま返す）。相手がローカルの課題なら、在る課題だけ（自分は結べない）。\nローカルの課題どうしの `part_of` は 400（親（`parent`）を使う。前から在る結びはそのまま）。",
         "operationId": "LinkIssue",
         "requestBody": {
           "content": {
@@ -1146,6 +1399,23 @@
           "matches"
         ]
       },
+      "CounterpartExistsResponseContent": {
+        "type": "object",
+        "description": "同じ外の課題の対が、もう在る（対は外の課題 1 つに 1 つ）。`PairIssue` では、名指した課題がもう別の対を持つ時も。\n送り直した `CreateIssue` もこれで返るので、`key` の課題を使う（2 つ作らない）。",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string",
+            "description": "在る課題の番号（`local-12`）。"
+          }
+        },
+        "required": [
+          "key",
+          "message"
+        ]
+      },
       "CreateIssueRequestContent": {
         "type": "object",
         "properties": {
@@ -1167,6 +1437,17 @@
           },
           "expectedWait": {
             "$ref": "#/components/schemas/ExpectedWait"
+          },
+          "counterpart": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "description": "対にする外の課題の Key。"
+          },
+          "parent": {
+            "type": "string",
+            "pattern": "^[Ll][Oo][Cc][Aa][Ll]-[1-9][0-9]{0,15}$",
+            "description": "親の課題。"
           },
           "actor": {
             "type": "string",
@@ -1375,6 +1656,22 @@
           "expectedWait": {
             "$ref": "#/components/schemas/ExpectedWait"
           },
+          "counterpart": {
+            "type": "string",
+            "description": "対の外の課題の Key（Jira の `ABC-12` か GitHub の `owner/repo#12`。GitHub は小文字に寄せた形）。対でなければ欄ごと無い。"
+          },
+          "counterpartRef": {
+            "$ref": "#/components/schemas/ExternalRef"
+          },
+          "counterpartLostAt": {
+            "type": "string",
+            "description": "対の外の課題を roster が読めないと書いた時刻（読めない間の初めの時刻。読めれば欄ごと無くなる）。",
+            "format": "date-time"
+          },
+          "parent": {
+            "type": "string",
+            "description": "親の課題の番号（`local-12`）。無ければ欄ごと無い。"
+          },
           "links": {
             "type": "array",
             "items": {
@@ -1438,6 +1735,22 @@
           },
           "expectedWait": {
             "$ref": "#/components/schemas/ExpectedWait"
+          },
+          "counterpart": {
+            "type": "string",
+            "description": "対の外の課題の Key（Jira の `ABC-12` か GitHub の `owner/repo#12`。GitHub は小文字に寄せた形）。対でなければ欄ごと無い。"
+          },
+          "counterpartRef": {
+            "$ref": "#/components/schemas/ExternalRef"
+          },
+          "counterpartLostAt": {
+            "type": "string",
+            "description": "対の外の課題を roster が読めないと書いた時刻（読めない間の初めの時刻。読めれば欄ごと無くなる）。",
+            "format": "date-time"
+          },
+          "parent": {
+            "type": "string",
+            "description": "親の課題の番号（`local-12`）。無ければ欄ごと無い。"
           },
           "links": {
             "type": "array",
@@ -1592,6 +1905,45 @@
           "key"
         ]
       },
+      "PairIssueRequestContent": {
+        "type": "object",
+        "properties": {
+          "counterpart": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "description": "対にする外の課題の Key。"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "description": "写しの題（対にした課題の題をこれに替える）。"
+          },
+          "actor": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "description": "書いた人の名。"
+          }
+        },
+        "required": [
+          "actor",
+          "counterpart",
+          "title"
+        ]
+      },
+      "PairIssueResponseContent": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/components/schemas/Issue"
+          }
+        },
+        "required": [
+          "issue"
+        ]
+      },
       "PayloadTooLargeResponseContent": {
         "type": "object",
         "description": "本文が上限より大きい。どの操作の前でも効く。",
@@ -1713,9 +2065,77 @@
           "issue"
         ]
       },
+      "SyncCounterpartRequestContent": {
+        "type": "object",
+        "properties": {
+          "counterpart": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "description": "対の外の課題の Key（今、対が持つ Key）。"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "description": "外の課題の URL（`https://` で始まる物だけ。形は server が読む）。"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "description": "外の課題の題（写しの題）。課題の題は 200 字までなので、対の課題の題には頭の 200 字を入れる（写しには全部）。"
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "description": "外の道具の状態の字（そのまま）。"
+          },
+          "category": {
+            "type": "string",
+            "pattern": "^(todo|in_progress|done)$",
+            "description": "外の状態の種類。無ければ対の課題の状態を替えない。"
+          },
+          "lost": {
+            "type": "boolean",
+            "description": "roster が外の課題を読めなかった。"
+          },
+          "movedTo": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "description": "外の課題が移った先の Key。"
+          },
+          "actor": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "description": "書いた人の名。"
+          }
+        },
+        "required": [
+          "actor",
+          "counterpart",
+          "state",
+          "title",
+          "url"
+        ]
+      },
+      "SyncCounterpartResponseContent": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/components/schemas/Issue"
+          }
+        },
+        "required": [
+          "issue"
+        ]
+      },
       "UnavailableResponseContent": {
         "type": "object",
-        "description": "混んでいる・時間がかかりすぎた。少し待って送り直す。\n\n書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる:\n`CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。",
+        "description": "混んでいる・時間がかかりすぎた。少し待って送り直す。\n\n書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる:\n`CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る。`counterpart` を付けた時は、2 度目が 409\n`CounterpartExists` で在る番号を返す）。`UnlinkIssue` は、外れていれば 2 度目が 404。",
         "properties": {
           "message": {
             "type": "string"
@@ -1787,6 +2207,20 @@
           },
           "clearExpectedWait": {
             "type": "boolean"
+          },
+          "parent": {
+            "type": "string",
+            "pattern": "^[Ll][Oo][Cc][Aa][Ll]-[1-9][0-9]{0,15}$",
+            "description": "親の課題。"
+          },
+          "clearParent": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "description": "読めない対を `done` にする時の訳。"
           },
           "actor": {
             "type": "string",
@@ -1877,7 +2311,7 @@
     },
     {
       "name": "設定",
-      "description": "会社の GitHub の owner の一覧。"
+      "description": "出してよい GitHub の owner の一覧（会社の repo かを見分ける）。"
     }
   ]
 }

@@ -6,6 +6,8 @@
 # container の名は smoke-local-issues にする（.claude/roles/config.jsonc の環境 local-issues の match（--name local-issues.box・
 # -v local-issues-data* など）に当てないため）。
 # 手元で流す時は、名と port を SMOKE_NAME・SMOKE_PORT で替えられる（既定は smoke-local-issues と 18880）。
+# 終わりに、前に出したバージョンの image（SMOKE_PREVIOUS。既定は下の digest で留めた v0.2.1）が書いた volume を、
+# この image で開けるか（移行を当てて、前の課題を読めるか）も見る。前のバージョンを替えるのは、移行を足した版を出した後。
 set -euo pipefail
 
 usage='使い方: ci/smoke-image.sh <image>'
@@ -28,9 +30,11 @@ up() {
 }
 # 後片付け: container と volume を消す（落ちた時は、消す前に log を出す）。
 cleanup() {
-  if docker inspect "$name" >/dev/null 2>&1; then docker logs "$name" || true; fi
-  docker rm -f "$name" >/dev/null 2>&1 || true
-  docker volume rm "$name-data" >/dev/null 2>&1 || true
+  for n in "$name" "$name-previous"; do
+    if docker inspect "$n" >/dev/null 2>&1; then docker logs "$n" || true; fi
+    docker rm -f "$n" >/dev/null 2>&1 || true
+  done
+  docker volume rm "$name-data" "$name-previous-data" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
@@ -78,4 +82,17 @@ up
 # 起こし直しても、書いた課題が残っている。
 curl -fsS "$url/issues" >"$tmp/list.json"
 jq -e '[.issues[].key] == ["local-1"]' "$tmp/list.json" >/dev/null
-echo "image は動く: ${image}"
+docker rm -f "$name" >/dev/null
+# 前のバージョンが書いた volume を開けるか。前の image で作り物の課題を書いて止め、同じ volume でこの image を起こす。
+previous=${SMOKE_PREVIOUS:-ghcr.io/uraitakahito/local-issues:v0.2.1@sha256:4b478af852a38ccbe21c389ab589a4a9f6f78b804259fa4fe440a17714202dc5}
+docker run -d --name "$name-previous" -p "127.0.0.1:$port:8080" -v "$name-previous-data:/data" "$previous"
+up
+curl -fsS -X POST -H 'Content-Type: application/json' \
+  -d '{"title":"前の版の作り物の課題","actor":"smoke"}' "$url/issues" >/dev/null
+docker stop "$name-previous" >/dev/null
+docker rm "$name-previous" >/dev/null
+docker run -d --name "$name" -p "127.0.0.1:$port:8080" -v "$name-previous-data:/data" "$image"
+up
+curl -fsS "$url/issues/local-1" >"$tmp/previous.json"
+jq -e '.issue.title == "前の版の作り物の課題" and (.issue.parent == null) and (.issue.counterpart == null)' "$tmp/previous.json" >/dev/null
+echo "image は動く（前のバージョンの volume も開ける）: ${image}"

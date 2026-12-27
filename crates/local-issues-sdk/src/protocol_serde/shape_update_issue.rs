@@ -316,6 +316,13 @@ pub(crate) fn de_update_issue(
                             )?,
                         );
                     }
+                    "clearParent" => {
+                        builder = builder.set_clear_parent(
+                            ::aws_smithy_json::deserialize::token::expect_bool_or_null(
+                                tokens.next(),
+                            )?,
+                        );
+                    }
                     "expectedWait" => {
                         builder = builder.set_expected_wait(
                             crate::protocol_serde::shape_expected_wait::de_expected_wait(
@@ -323,6 +330,24 @@ pub(crate) fn de_update_issue(
                                 _value,
                                 depth + 1,
                             )?,
+                        );
+                    }
+                    "note" => {
+                        builder = builder.set_note(
+                            ::aws_smithy_json::deserialize::token::expect_string_or_null(
+                                tokens.next(),
+                            )?
+                            .map(|s| s.to_unescaped().map(|u| u.into_owned()))
+                            .transpose()?,
+                        );
+                    }
+                    "parent" => {
+                        builder = builder.set_parent(
+                            ::aws_smithy_json::deserialize::token::expect_string_or_null(
+                                tokens.next(),
+                            )?
+                            .map(|s| s.to_unescaped().map(|u| u.into_owned()))
+                            .transpose()?,
                         );
                     }
                     "status" => {

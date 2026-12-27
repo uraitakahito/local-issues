@@ -2,9 +2,10 @@
 use axum::http::{HeaderName, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use local_issues_sdk::error::{
-    CheckOutboundError, CreateIssueError, GetAllowedOwnersError, GetIssueError, InternalError,
-    LinkIssueError, ListIssuesError, LowerIssueError, NotFound, PutExternalRefError,
-    RaiseIssueError, Unavailable, UnlinkIssueError, UpdateIssueError, ValidationException,
+    CheckOutboundError, CounterpartExists, CreateIssueError, GetAllowedOwnersError, GetIssueError,
+    InternalError, LinkIssueError, ListIssuesError, LowerIssueError, NotFound, PairIssueError,
+    PutExternalRefError, RaiseIssueError, SyncCounterpartError, Unavailable, UnlinkIssueError,
+    UpdateIssueError, ValidationException,
 };
 
 /// 生成した層の外（守りの層・手の道）で返す誤りの答え。生成した層の誤りと同じ restJson1 の形にする:
@@ -37,6 +38,8 @@ pub enum Failure {
     Invalid(String),
     /// 名指した物が無い（404）。
     NotFound(String),
+    /// 同じ外の課題の対が、もう在る（409）。`key` は在る課題の番号。
+    Conflict { message: String, key: String },
 }
 
 impl Failure {
@@ -62,6 +65,13 @@ impl Failure {
         Failure::NotFound(message.into())
     }
 
+    pub fn conflict(message: impl Into<String>, key: impl Into<String>) -> Self {
+        Failure::Conflict {
+            message: message.into(),
+            key: key.into(),
+        }
+    }
+
     fn busy() -> Unavailable {
         Unavailable {
             message: BUSY.to_owned(),
@@ -81,6 +91,12 @@ impl Failure {
         }
     }
 
+    /// 返す形を持たない操作で起きた誤り（作りの誤り）。記録に書き、中の失敗で返す。
+    fn unexpected(self) -> InternalError {
+        tracing::error!(failure = ?self, "failure the operation cannot answer with");
+        Failure::internal_error()
+    }
+
     /// 生成した層の外の道（手の道）の答え（[`reply`] の形）。
     pub fn reply(self) -> Response {
         match self {
@@ -90,6 +106,9 @@ impl Failure {
             }
             Failure::Invalid(m) => reply(StatusCode::BAD_REQUEST, "ValidationException", &m),
             Failure::NotFound(m) => reply(StatusCode::NOT_FOUND, "NotFound", &m),
+            Failure::Conflict { message, .. } => {
+                reply(StatusCode::CONFLICT, "CounterpartExists", &message)
+            }
         }
     }
 }
@@ -104,6 +123,26 @@ macro_rules! from_failure_all {
                     Failure::Internal => $error::InternalError(Failure::internal_error()),
                     Failure::Invalid(m) => $error::ValidationException(Failure::validation(m)),
                     Failure::NotFound(message) => $error::NotFound(NotFound { message }),
+                    other @ Failure::Conflict { .. } => $error::InternalError(other.unexpected()),
+                }
+            }
+        }
+    )*};
+}
+
+/// 引数の誤り・名指した物が無いことと、対の重なりを返す操作。
+macro_rules! from_failure_conflict {
+    ($($error:ident),*) => {$(
+        impl From<Failure> for $error {
+            fn from(failure: Failure) -> Self {
+                match failure {
+                    Failure::Busy => $error::Unavailable(Failure::busy()),
+                    Failure::Internal => $error::InternalError(Failure::internal_error()),
+                    Failure::Invalid(m) => $error::ValidationException(Failure::validation(m)),
+                    Failure::NotFound(message) => $error::NotFound(NotFound { message }),
+                    Failure::Conflict { message, key } => {
+                        $error::CounterpartExists(CounterpartExists { message, key })
+                    }
                 }
             }
         }
@@ -119,9 +158,8 @@ macro_rules! from_failure_invalid {
                     Failure::Busy => $error::Unavailable(Failure::busy()),
                     Failure::Internal => $error::InternalError(Failure::internal_error()),
                     Failure::Invalid(m) => $error::ValidationException(Failure::validation(m)),
-                    Failure::NotFound(m) => {
-                        tracing::error!(message = %m, "not found in an operation without NotFound");
-                        $error::InternalError(Failure::internal_error())
+                    other @ (Failure::NotFound(_) | Failure::Conflict { .. }) => {
+                        $error::InternalError(other.unexpected())
                     }
                 }
             }
@@ -138,12 +176,24 @@ from_failure_all!(
     LowerIssueError
 );
 
-from_failure_invalid!(
-    CreateIssueError,
-    ListIssuesError,
-    PutExternalRefError,
-    CheckOutboundError
-);
+from_failure_conflict!(PairIssueError, SyncCounterpartError);
+
+from_failure_invalid!(ListIssuesError, PutExternalRefError, CheckOutboundError);
+
+/// 足す操作は、無いと言う誤りを持たない（無い親は引数の誤り）が、対の重なりを返す。
+impl From<Failure> for CreateIssueError {
+    fn from(failure: Failure) -> Self {
+        match failure {
+            Failure::Busy => CreateIssueError::Unavailable(Failure::busy()),
+            Failure::Internal => CreateIssueError::InternalError(Failure::internal_error()),
+            Failure::Invalid(m) => CreateIssueError::ValidationException(Failure::validation(m)),
+            Failure::Conflict { message, key } => {
+                CreateIssueError::CounterpartExists(CounterpartExists { message, key })
+            }
+            other @ Failure::NotFound(_) => CreateIssueError::InternalError(other.unexpected()),
+        }
+    }
+}
 
 impl From<Failure> for GetAllowedOwnersError {
     fn from(failure: Failure) -> Self {

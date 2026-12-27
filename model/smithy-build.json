@@ -38,7 +38,7 @@
           { "name": "上げた印", "description": "CEO が先に始める物として指した印。" },
           { "name": "外の課題の写し", "description": "roster が読んだ Jira・GitHub の課題の Key・URL・題・状態。" },
           { "name": "外へ出す字の当て", "description": "外へ出す字がローカルの課題を写していないか。" },
-          { "name": "設定", "description": "会社の GitHub の owner の一覧。" }
+          { "name": "設定", "description": "出してよい GitHub の owner の一覧（会社の repo かを見分ける）。" }
         ]
       }
     }

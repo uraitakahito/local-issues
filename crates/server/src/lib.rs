@@ -2,7 +2,7 @@
 //!
 //! 定義（model/）から作った骨（crates/local-issues-sdk/）に処理（handler）を入れ、守りの層（[`guard`]）を前に掛ける。
 //! 画面は持たない（local-issues-view が API を読んで描く）。外（Jira・GitHub）へはつながらない。
-//! 操作: 課題（[`issues`]）・外の課題の写し（[`refs`]）・外へ出す字の当てと出してよい owner（[`outbound`]）。
+//! 操作: 課題（対にするのも。[`issues`]）・外の課題の写しと対の読み直し（[`refs`]）・外へ出す字の当てと出してよい owner（[`outbound`]）。
 //! 出してよい owner の一覧を書く道は、container の中だけの口（[`admin`]）に置く。
 //! 手の道（定義の外）の控え（[`hand`]）は、同じ Router に並べる。
 pub mod admin;
@@ -66,7 +66,9 @@ pub fn app_with(db: Arc<Db>, timeout: Duration) -> Router {
         .unlink_issue(with_db_write!(issues::unlink_issue))
         .raise_issue(with_db_write!(issues::raise_issue))
         .lower_issue(with_db_write!(issues::lower_issue))
+        .pair_issue(with_db_write!(issues::pair_issue))
         .put_external_ref(with_db_write!(refs::put_external_ref))
+        .sync_counterpart(with_db_write!(refs::sync_counterpart))
         .check_outbound(with_db!(outbound::check_outbound))
         .get_allowed_owners(with_db!(outbound::get_allowed_owners))
         .build()

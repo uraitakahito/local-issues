@@ -42,17 +42,34 @@ pub fn ser_issue(
         crate::protocol_serde::shape_expected_wait::ser_expected_wait(&mut object_4, var_3)?;
         object_4.finish();
     }
+    if let Some(var_5) = &input.counterpart {
+        object.key("counterpart").string(var_5.as_str());
+    }
+    if let Some(var_6) = &input.counterpart_ref {
+        #[allow(unused_mut)]
+        let mut object_7 = object.key("counterpartRef").start_object();
+        crate::protocol_serde::shape_external_ref::ser_external_ref(&mut object_7, var_6)?;
+        object_7.finish();
+    }
+    if let Some(var_8) = &input.counterpart_lost_at {
+        object
+            .key("counterpartLostAt")
+            .date_time(var_8, ::aws_smithy_types::date_time::Format::DateTime)?;
+    }
+    if let Some(var_9) = &input.parent {
+        object.key("parent").string(var_9.as_str());
+    }
     {
-        let mut array_5 = object.key("links").start_array();
-        for item_6 in &input.links {
+        let mut array_10 = object.key("links").start_array();
+        for item_11 in &input.links {
             {
                 #[allow(unused_mut)]
-                let mut object_7 = array_5.value().start_object();
-                crate::protocol_serde::shape_link::ser_link(&mut object_7, item_6)?;
-                object_7.finish();
+                let mut object_12 = array_10.value().start_object();
+                crate::protocol_serde::shape_link::ser_link(&mut object_12, item_11)?;
+                object_12.finish();
             }
         }
-        array_5.finish();
+        array_10.finish();
     }
     {
         object.key("body").string(input.body.as_str());

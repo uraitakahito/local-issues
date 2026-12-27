@@ -9,7 +9,7 @@ pub enum GetHealthError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る。`counterpart` を付けた時は、2 度目が 409 `CounterpartExists` で在る番号を返す）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for GetHealthError {
@@ -86,19 +86,22 @@ impl ::std::convert::From<crate::error::Unavailable> for crate::error::GetHealth
 pub enum CreateIssueError {
     /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
     ValidationException(crate::error::ValidationException),
+    /// 同じ外の課題の対が、もう在る（対は外の課題 1 つに 1 つ）。`PairIssue` では、名指した課題がもう別の対を持つ時も。 送り直した `CreateIssue` もこれで返るので、`key` の課題を使う（2 つ作らない）。
+    CounterpartExists(crate::error::CounterpartExists),
     /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
     Forbidden(crate::error::Forbidden),
     /// 本文が上限より大きい。どの操作の前でも効く。
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る。`counterpart` を付けた時は、2 度目が 409 `CounterpartExists` で在る番号を返す）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for CreateIssueError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match &self {
             CreateIssueError::ValidationException(_inner) => _inner.fmt(f),
+            CreateIssueError::CounterpartExists(_inner) => _inner.fmt(f),
             CreateIssueError::Forbidden(_inner) => _inner.fmt(f),
             CreateIssueError::PayloadTooLarge(_inner) => _inner.fmt(f),
             CreateIssueError::InternalError(_inner) => _inner.fmt(f),
@@ -110,6 +113,10 @@ impl CreateIssueError {
     /// Returns `true` if the error kind is `CreateIssueError::ValidationException`.
     pub fn is_validation_exception(&self) -> bool {
         matches!(&self, CreateIssueError::ValidationException(_))
+    }
+    /// Returns `true` if the error kind is `CreateIssueError::CounterpartExists`.
+    pub fn is_counterpart_exists(&self) -> bool {
+        matches!(&self, CreateIssueError::CounterpartExists(_))
     }
     /// Returns `true` if the error kind is `CreateIssueError::Forbidden`.
     pub fn is_forbidden(&self) -> bool {
@@ -131,6 +138,7 @@ impl CreateIssueError {
     pub fn name(&self) -> &'static str {
         match &self {
             CreateIssueError::ValidationException(_inner) => _inner.name(),
+            CreateIssueError::CounterpartExists(_inner) => _inner.name(),
             CreateIssueError::Forbidden(_inner) => _inner.name(),
             CreateIssueError::PayloadTooLarge(_inner) => _inner.name(),
             CreateIssueError::InternalError(_inner) => _inner.name(),
@@ -142,6 +150,7 @@ impl ::std::error::Error for CreateIssueError {
     fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
         match &self {
             CreateIssueError::ValidationException(_inner) => Some(_inner),
+            CreateIssueError::CounterpartExists(_inner) => Some(_inner),
             CreateIssueError::Forbidden(_inner) => Some(_inner),
             CreateIssueError::PayloadTooLarge(_inner) => Some(_inner),
             CreateIssueError::InternalError(_inner) => Some(_inner),
@@ -152,6 +161,11 @@ impl ::std::error::Error for CreateIssueError {
 impl ::std::convert::From<crate::error::ValidationException> for crate::error::CreateIssueError {
     fn from(variant: crate::error::ValidationException) -> crate::error::CreateIssueError {
         Self::ValidationException(variant)
+    }
+}
+impl ::std::convert::From<crate::error::CounterpartExists> for crate::error::CreateIssueError {
+    fn from(variant: crate::error::CounterpartExists) -> crate::error::CreateIssueError {
+        Self::CounterpartExists(variant)
     }
 }
 impl ::std::convert::From<crate::error::Forbidden> for crate::error::CreateIssueError {
@@ -189,7 +203,7 @@ pub enum GetIssueError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る。`counterpart` を付けた時は、2 度目が 409 `CounterpartExists` で在る番号を返す）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for GetIssueError {
@@ -296,7 +310,7 @@ pub enum ListIssuesError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る。`counterpart` を付けた時は、2 度目が 409 `CounterpartExists` で在る番号を返す）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for ListIssuesError {
@@ -393,7 +407,7 @@ pub enum UpdateIssueError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る。`counterpart` を付けた時は、2 度目が 409 `CounterpartExists` で在る番号を返す）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for UpdateIssueError {
@@ -502,7 +516,7 @@ pub enum LinkIssueError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る。`counterpart` を付けた時は、2 度目が 409 `CounterpartExists` で在る番号を返す）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for LinkIssueError {
@@ -611,7 +625,7 @@ pub enum UnlinkIssueError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る。`counterpart` を付けた時は、2 度目が 409 `CounterpartExists` で在る番号を返す）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for UnlinkIssueError {
@@ -720,7 +734,7 @@ pub enum RaiseIssueError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る。`counterpart` を付けた時は、2 度目が 409 `CounterpartExists` で在る番号を返す）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for RaiseIssueError {
@@ -829,7 +843,7 @@ pub enum LowerIssueError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る。`counterpart` を付けた時は、2 度目が 409 `CounterpartExists` で在る番号を返す）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for LowerIssueError {
@@ -924,6 +938,129 @@ impl ::std::convert::From<crate::error::Unavailable> for crate::error::LowerIssu
     }
 }
 
+/// Error type for the `PairIssue` operation.
+/// Each variant represents an error that can occur for the `PairIssue` operation.
+#[derive(::std::fmt::Debug)]
+pub enum PairIssueError {
+    /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
+    ValidationException(crate::error::ValidationException),
+    /// 名指した課題が無い。
+    NotFound(crate::error::NotFound),
+    /// 同じ外の課題の対が、もう在る（対は外の課題 1 つに 1 つ）。`PairIssue` では、名指した課題がもう別の対を持つ時も。 送り直した `CreateIssue` もこれで返るので、`key` の課題を使う（2 つ作らない）。
+    CounterpartExists(crate::error::CounterpartExists),
+    /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
+    Forbidden(crate::error::Forbidden),
+    /// 本文が上限より大きい。どの操作の前でも効く。
+    PayloadTooLarge(crate::error::PayloadTooLarge),
+    /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
+    InternalError(crate::error::InternalError),
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る。`counterpart` を付けた時は、2 度目が 409 `CounterpartExists` で在る番号を返す）。`UnlinkIssue` は、外れていれば 2 度目が 404。
+    Unavailable(crate::error::Unavailable),
+}
+impl ::std::fmt::Display for PairIssueError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            PairIssueError::ValidationException(_inner) => _inner.fmt(f),
+            PairIssueError::NotFound(_inner) => _inner.fmt(f),
+            PairIssueError::CounterpartExists(_inner) => _inner.fmt(f),
+            PairIssueError::Forbidden(_inner) => _inner.fmt(f),
+            PairIssueError::PayloadTooLarge(_inner) => _inner.fmt(f),
+            PairIssueError::InternalError(_inner) => _inner.fmt(f),
+            PairIssueError::Unavailable(_inner) => _inner.fmt(f),
+        }
+    }
+}
+impl PairIssueError {
+    /// Returns `true` if the error kind is `PairIssueError::ValidationException`.
+    pub fn is_validation_exception(&self) -> bool {
+        matches!(&self, PairIssueError::ValidationException(_))
+    }
+    /// Returns `true` if the error kind is `PairIssueError::NotFound`.
+    pub fn is_not_found(&self) -> bool {
+        matches!(&self, PairIssueError::NotFound(_))
+    }
+    /// Returns `true` if the error kind is `PairIssueError::CounterpartExists`.
+    pub fn is_counterpart_exists(&self) -> bool {
+        matches!(&self, PairIssueError::CounterpartExists(_))
+    }
+    /// Returns `true` if the error kind is `PairIssueError::Forbidden`.
+    pub fn is_forbidden(&self) -> bool {
+        matches!(&self, PairIssueError::Forbidden(_))
+    }
+    /// Returns `true` if the error kind is `PairIssueError::PayloadTooLarge`.
+    pub fn is_payload_too_large(&self) -> bool {
+        matches!(&self, PairIssueError::PayloadTooLarge(_))
+    }
+    /// Returns `true` if the error kind is `PairIssueError::InternalError`.
+    pub fn is_internal_error(&self) -> bool {
+        matches!(&self, PairIssueError::InternalError(_))
+    }
+    /// Returns `true` if the error kind is `PairIssueError::Unavailable`.
+    pub fn is_unavailable(&self) -> bool {
+        matches!(&self, PairIssueError::Unavailable(_))
+    }
+    /// Returns the error name string by matching the correct variant.
+    pub fn name(&self) -> &'static str {
+        match &self {
+            PairIssueError::ValidationException(_inner) => _inner.name(),
+            PairIssueError::NotFound(_inner) => _inner.name(),
+            PairIssueError::CounterpartExists(_inner) => _inner.name(),
+            PairIssueError::Forbidden(_inner) => _inner.name(),
+            PairIssueError::PayloadTooLarge(_inner) => _inner.name(),
+            PairIssueError::InternalError(_inner) => _inner.name(),
+            PairIssueError::Unavailable(_inner) => _inner.name(),
+        }
+    }
+}
+impl ::std::error::Error for PairIssueError {
+    fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
+        match &self {
+            PairIssueError::ValidationException(_inner) => Some(_inner),
+            PairIssueError::NotFound(_inner) => Some(_inner),
+            PairIssueError::CounterpartExists(_inner) => Some(_inner),
+            PairIssueError::Forbidden(_inner) => Some(_inner),
+            PairIssueError::PayloadTooLarge(_inner) => Some(_inner),
+            PairIssueError::InternalError(_inner) => Some(_inner),
+            PairIssueError::Unavailable(_inner) => Some(_inner),
+        }
+    }
+}
+impl ::std::convert::From<crate::error::ValidationException> for crate::error::PairIssueError {
+    fn from(variant: crate::error::ValidationException) -> crate::error::PairIssueError {
+        Self::ValidationException(variant)
+    }
+}
+impl ::std::convert::From<crate::error::NotFound> for crate::error::PairIssueError {
+    fn from(variant: crate::error::NotFound) -> crate::error::PairIssueError {
+        Self::NotFound(variant)
+    }
+}
+impl ::std::convert::From<crate::error::CounterpartExists> for crate::error::PairIssueError {
+    fn from(variant: crate::error::CounterpartExists) -> crate::error::PairIssueError {
+        Self::CounterpartExists(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Forbidden> for crate::error::PairIssueError {
+    fn from(variant: crate::error::Forbidden) -> crate::error::PairIssueError {
+        Self::Forbidden(variant)
+    }
+}
+impl ::std::convert::From<crate::error::PayloadTooLarge> for crate::error::PairIssueError {
+    fn from(variant: crate::error::PayloadTooLarge) -> crate::error::PairIssueError {
+        Self::PayloadTooLarge(variant)
+    }
+}
+impl ::std::convert::From<crate::error::InternalError> for crate::error::PairIssueError {
+    fn from(variant: crate::error::InternalError) -> crate::error::PairIssueError {
+        Self::InternalError(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Unavailable> for crate::error::PairIssueError {
+    fn from(variant: crate::error::Unavailable) -> crate::error::PairIssueError {
+        Self::Unavailable(variant)
+    }
+}
+
 /// Error type for the `PutExternalRef` operation.
 /// Each variant represents an error that can occur for the `PutExternalRef` operation.
 #[derive(::std::fmt::Debug)]
@@ -936,7 +1073,7 @@ pub enum PutExternalRefError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る。`counterpart` を付けた時は、2 度目が 409 `CounterpartExists` で在る番号を返す）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for PutExternalRefError {
@@ -1019,6 +1156,131 @@ impl ::std::convert::From<crate::error::Unavailable> for crate::error::PutExtern
     }
 }
 
+/// Error type for the `SyncCounterpart` operation.
+/// Each variant represents an error that can occur for the `SyncCounterpart` operation.
+#[derive(::std::fmt::Debug)]
+pub enum SyncCounterpartError {
+    /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
+    ValidationException(crate::error::ValidationException),
+    /// 名指した課題が無い。
+    NotFound(crate::error::NotFound),
+    /// 同じ外の課題の対が、もう在る（対は外の課題 1 つに 1 つ）。`PairIssue` では、名指した課題がもう別の対を持つ時も。 送り直した `CreateIssue` もこれで返るので、`key` の課題を使う（2 つ作らない）。
+    CounterpartExists(crate::error::CounterpartExists),
+    /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
+    Forbidden(crate::error::Forbidden),
+    /// 本文が上限より大きい。どの操作の前でも効く。
+    PayloadTooLarge(crate::error::PayloadTooLarge),
+    /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
+    InternalError(crate::error::InternalError),
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る。`counterpart` を付けた時は、2 度目が 409 `CounterpartExists` で在る番号を返す）。`UnlinkIssue` は、外れていれば 2 度目が 404。
+    Unavailable(crate::error::Unavailable),
+}
+impl ::std::fmt::Display for SyncCounterpartError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            SyncCounterpartError::ValidationException(_inner) => _inner.fmt(f),
+            SyncCounterpartError::NotFound(_inner) => _inner.fmt(f),
+            SyncCounterpartError::CounterpartExists(_inner) => _inner.fmt(f),
+            SyncCounterpartError::Forbidden(_inner) => _inner.fmt(f),
+            SyncCounterpartError::PayloadTooLarge(_inner) => _inner.fmt(f),
+            SyncCounterpartError::InternalError(_inner) => _inner.fmt(f),
+            SyncCounterpartError::Unavailable(_inner) => _inner.fmt(f),
+        }
+    }
+}
+impl SyncCounterpartError {
+    /// Returns `true` if the error kind is `SyncCounterpartError::ValidationException`.
+    pub fn is_validation_exception(&self) -> bool {
+        matches!(&self, SyncCounterpartError::ValidationException(_))
+    }
+    /// Returns `true` if the error kind is `SyncCounterpartError::NotFound`.
+    pub fn is_not_found(&self) -> bool {
+        matches!(&self, SyncCounterpartError::NotFound(_))
+    }
+    /// Returns `true` if the error kind is `SyncCounterpartError::CounterpartExists`.
+    pub fn is_counterpart_exists(&self) -> bool {
+        matches!(&self, SyncCounterpartError::CounterpartExists(_))
+    }
+    /// Returns `true` if the error kind is `SyncCounterpartError::Forbidden`.
+    pub fn is_forbidden(&self) -> bool {
+        matches!(&self, SyncCounterpartError::Forbidden(_))
+    }
+    /// Returns `true` if the error kind is `SyncCounterpartError::PayloadTooLarge`.
+    pub fn is_payload_too_large(&self) -> bool {
+        matches!(&self, SyncCounterpartError::PayloadTooLarge(_))
+    }
+    /// Returns `true` if the error kind is `SyncCounterpartError::InternalError`.
+    pub fn is_internal_error(&self) -> bool {
+        matches!(&self, SyncCounterpartError::InternalError(_))
+    }
+    /// Returns `true` if the error kind is `SyncCounterpartError::Unavailable`.
+    pub fn is_unavailable(&self) -> bool {
+        matches!(&self, SyncCounterpartError::Unavailable(_))
+    }
+    /// Returns the error name string by matching the correct variant.
+    pub fn name(&self) -> &'static str {
+        match &self {
+            SyncCounterpartError::ValidationException(_inner) => _inner.name(),
+            SyncCounterpartError::NotFound(_inner) => _inner.name(),
+            SyncCounterpartError::CounterpartExists(_inner) => _inner.name(),
+            SyncCounterpartError::Forbidden(_inner) => _inner.name(),
+            SyncCounterpartError::PayloadTooLarge(_inner) => _inner.name(),
+            SyncCounterpartError::InternalError(_inner) => _inner.name(),
+            SyncCounterpartError::Unavailable(_inner) => _inner.name(),
+        }
+    }
+}
+impl ::std::error::Error for SyncCounterpartError {
+    fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
+        match &self {
+            SyncCounterpartError::ValidationException(_inner) => Some(_inner),
+            SyncCounterpartError::NotFound(_inner) => Some(_inner),
+            SyncCounterpartError::CounterpartExists(_inner) => Some(_inner),
+            SyncCounterpartError::Forbidden(_inner) => Some(_inner),
+            SyncCounterpartError::PayloadTooLarge(_inner) => Some(_inner),
+            SyncCounterpartError::InternalError(_inner) => Some(_inner),
+            SyncCounterpartError::Unavailable(_inner) => Some(_inner),
+        }
+    }
+}
+impl ::std::convert::From<crate::error::ValidationException>
+    for crate::error::SyncCounterpartError
+{
+    fn from(variant: crate::error::ValidationException) -> crate::error::SyncCounterpartError {
+        Self::ValidationException(variant)
+    }
+}
+impl ::std::convert::From<crate::error::NotFound> for crate::error::SyncCounterpartError {
+    fn from(variant: crate::error::NotFound) -> crate::error::SyncCounterpartError {
+        Self::NotFound(variant)
+    }
+}
+impl ::std::convert::From<crate::error::CounterpartExists> for crate::error::SyncCounterpartError {
+    fn from(variant: crate::error::CounterpartExists) -> crate::error::SyncCounterpartError {
+        Self::CounterpartExists(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Forbidden> for crate::error::SyncCounterpartError {
+    fn from(variant: crate::error::Forbidden) -> crate::error::SyncCounterpartError {
+        Self::Forbidden(variant)
+    }
+}
+impl ::std::convert::From<crate::error::PayloadTooLarge> for crate::error::SyncCounterpartError {
+    fn from(variant: crate::error::PayloadTooLarge) -> crate::error::SyncCounterpartError {
+        Self::PayloadTooLarge(variant)
+    }
+}
+impl ::std::convert::From<crate::error::InternalError> for crate::error::SyncCounterpartError {
+    fn from(variant: crate::error::InternalError) -> crate::error::SyncCounterpartError {
+        Self::InternalError(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Unavailable> for crate::error::SyncCounterpartError {
+    fn from(variant: crate::error::Unavailable) -> crate::error::SyncCounterpartError {
+        Self::Unavailable(variant)
+    }
+}
+
 /// Error type for the `CheckOutbound` operation.
 /// Each variant represents an error that can occur for the `CheckOutbound` operation.
 #[derive(::std::fmt::Debug)]
@@ -1031,7 +1293,7 @@ pub enum CheckOutboundError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る。`counterpart` を付けた時は、2 度目が 409 `CounterpartExists` で在る番号を返す）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for CheckOutboundError {
@@ -1124,7 +1386,7 @@ pub enum GetAllowedOwnersError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る。`counterpart` を付けた時は、2 度目が 409 `CounterpartExists` で在る番号を返す）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for GetAllowedOwnersError {
@@ -1303,7 +1565,7 @@ impl InternalError {
     }
 }
 
-/// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
+/// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る。`counterpart` を付けた時は、2 度目が 409 `CounterpartExists` で在る番号を返す）。`UnlinkIssue` は、外れていれば 2 度目が 404。
 #[derive(
     ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
 )]
@@ -1384,6 +1646,51 @@ impl ValidationException {
     /// Creates a new builder-style object to manufacture [`ValidationException`](crate::error::ValidationException).
     pub fn builder() -> crate::error::validation_exception::Builder {
         crate::error::validation_exception::Builder::default()
+    }
+}
+
+/// 同じ外の課題の対が、もう在る（対は外の課題 1 つに 1 つ）。`PairIssue` では、名指した課題がもう別の対を持つ時も。 送り直した `CreateIssue` もこれで返るので、`key` の課題を使う（2 つ作らない）。
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct CounterpartExists {
+    #[allow(missing_docs)] // documentation missing in model
+    pub message: ::std::string::String,
+    /// 在る課題の番号（`local-12`）。
+    pub key: ::std::string::String,
+}
+impl CounterpartExists {
+    /// 在る課題の番号（`local-12`）。
+    pub fn key(&self) -> &str {
+        use std::ops::Deref;
+        self.key.deref()
+    }
+}
+impl CounterpartExists {
+    /// Returns the error message.
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+    #[doc(hidden)]
+    /// Returns the error name.
+    pub fn name(&self) -> &'static str {
+        "CounterpartExists"
+    }
+}
+impl ::std::fmt::Display for CounterpartExists {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        ::std::write!(f, "CounterpartExists")?;
+        {
+            ::std::write!(f, ": {}", &self.message)?;
+        }
+        Ok(())
+    }
+}
+impl ::std::error::Error for CounterpartExists {}
+impl CounterpartExists {
+    /// Creates a new builder-style object to manufacture [`CounterpartExists`](crate::error::CounterpartExists).
+    pub fn builder() -> crate::error::counterpart_exists::Builder {
+        crate::error::counterpart_exists::Builder::default()
     }
 }
 
@@ -1701,6 +2008,68 @@ pub mod validation_exception {
             Ok(crate::error::ValidationException {
                 message: self.message.ok_or(ConstraintViolation::MissingMessage)?,
                 field_list: self.field_list,
+            })
+        }
+    }
+}
+/// See [`CounterpartExists`](crate::error::CounterpartExists).
+pub mod counterpart_exists {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `message` was not provided but it is required when building `CounterpartExists`.
+        MissingMessage,
+        /// `key` was not provided but it is required when building `CounterpartExists`.
+        MissingKey,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingMessage => write!(f, "`message` was not provided but it is required when building `CounterpartExists`"),
+                ConstraintViolation::MissingKey => write!(f, "`key` was not provided but it is required when building `CounterpartExists`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::error::CounterpartExists {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`CounterpartExists`](crate::error::CounterpartExists).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) message: ::std::option::Option<::std::string::String>,
+        pub(crate) key: ::std::option::Option<::std::string::String>,
+    }
+    impl Builder {
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn message(mut self, input: ::std::string::String) -> Self {
+            self.message = Some(input);
+            self
+        }
+        /// 在る課題の番号（`local-12`）。
+        pub fn key(mut self, input: ::std::string::String) -> Self {
+            self.key = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`CounterpartExists`](crate::error::CounterpartExists).
+        ///
+        /// The builder fails to construct a [`CounterpartExists`](crate::error::CounterpartExists) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::error::CounterpartExists, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::error::CounterpartExists, ConstraintViolation> {
+            Ok(crate::error::CounterpartExists {
+                message: self.message.ok_or(ConstraintViolation::MissingMessage)?,
+                key: self.key.ok_or(ConstraintViolation::MissingKey)?,
             })
         }
     }
