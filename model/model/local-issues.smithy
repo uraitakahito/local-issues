@@ -388,6 +388,8 @@ operation GetHealth {
 /// 課題を 1 つ足す。番号は server が採る（同時に足しても重ならない。消した番号も使い直さない）。
 ///
 /// - `counterpart` を付けると、その外の課題の対として作る。同じ外の課題の対が在れば 409 `CounterpartExists`（在る番号を返す）。
+///   `title` は 200 字までなので、外の課題の題が長ければ、送る側が頭の 200 字に切って送る（`PairIssue`・`SyncCounterpart` が
+///   写しの題から作る対の題と同じ字になり、`CheckOutbound` が写しの題と同じと見る）。
 /// - `parent` は在るローカルの課題だけ（無ければ 400）。
 @http(method: "POST", uri: "/issues", code: 201)
 @httpRequestTests([
@@ -795,7 +797,8 @@ operation PutExternalRef {
 ///
 /// - 対の課題（`counterpart` の対）が無ければ 404。
 /// - 題: 対の課題の題を `title`（頭の 200 字）に替える（前後の空白は除く。写しにも同じ字を入れる）。
-/// - 状態: `category` から（`todo`→`todo`・`in_progress`→`in_progress`・`done`→`done`）。`category` が無ければ替えない。
+/// - 状態: `category` から（`todo`→`todo`・`in_progress`→`in_progress`・`done`→`done`）。`category` が無いか `lost: true` なら替えない
+///   （読めない間は、`UpdateIssue` で訳を添えて閉じた状態を保つ）。
 /// - `lost: true` なら読めない印（`counterpartLostAt`）を付ける（付いていれば初めの時刻のまま）。`lost` が無いか false なら外す。
 ///   読めない時も `url`・`title`・`state` は要る（前に読んだ写し（`counterpartRef`）をそのまま送る。送った物を書く）。
 /// - `movedTo`（外の課題が移った先）があれば、対の Key と写しの Key を `movedTo` に替える（`url`・`title`・`state` は移った先の物。

@@ -1191,6 +1191,14 @@ async fn counterpart_title_and_status_are_not_hand_edited() {
     assert!(text.ends_with("）: 作り物の外の課題が消えた"), "{text}");
     assert_eq!(body["issue"]["title"], "作り物の対の課題");
     assert!(body["issue"]["counterpartLostAt"].is_string());
+
+    // 読めないままの読み直しが前の写しの種類（category）を送っても、訳を添えて閉じた状態のまま。
+    let mut again = sync_input("EXAMPLE-1", "作り物の対の課題");
+    again["lost"] = json!(true);
+    again["category"] = json!("in_progress");
+    let (status, _, body) = app.sync(again).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["issue"]["status"], "done");
 }
 
 /// 親: 在るローカルの課題 1 つ。自分・子孫（輪）・無い課題は 400。外せる。親が済んでも子は閉じない。

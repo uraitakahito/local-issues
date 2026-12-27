@@ -148,7 +148,11 @@ pub async fn sync_counterpart(
     )
     .await?;
     // 外の状態の種類の名は、課題の状態の名と同じ（todo・in_progress・done）。無ければ替えない。
-    let status = input.category.unwrap_or_else(|| current.status.clone());
+    // 読めない時（lost）は category を見ない（前に読んだ写しの種類で、訳を添えて閉じた対を開き直さないため）。
+    let status = match input.category {
+        Some(category) if !lost => category,
+        _ => current.status.clone(),
+    };
     // 読めない間は、初めに読めないと書いた時刻のまま（読み直すたびに変えた時刻を動かさない）。
     let lost_at = lost.then(|| {
         current

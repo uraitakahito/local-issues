@@ -30,10 +30,10 @@ local-issues の API は、Smithy の定義（[`model/model/local-issues.smithy`
 
 - **番号**: `local-<数>`。受ける時は大文字・小文字を問わず、返す時はいつも小文字。
 - **結ぶ相手**: 別のローカルの課題（`local-3`）・roster の課題（`t-abcd`）・Jira の課題（`ABC-12`）・GitHub の Issue か PR（`owner/repo#12`）。GitHub の owner と repo は小文字に寄せて持つので、`Org/Repo#1` と `org/repo#1` は同じ相手で、同じ写しに当たる。Jira の project `LOCAL` は読まない（`LOCAL-12` はローカルの課題）。
-- **対の課題**（0.3.0 から）: Jira・GitHub の共有の課題 1 つに、ローカルの課題 1 つを対にする（`counterpart` に外の課題の Key。GitHub は小文字に寄せる）。外の課題 1 つに対は 1 つで、同じ Key の対を足す・対にすると 409 `CounterpartExists`（本文の `key` に在る課題の番号）。対は `CreateIssue` の `counterpart` で作るか、在る課題を `PairIssue` で対にする（題を写しの題に替える。子はそのまま）。
+- **対の課題**（0.3.0 から）: Jira・GitHub の共有の課題 1 つに、ローカルの課題 1 つを対にする（`counterpart` に外の課題の Key。GitHub は小文字に寄せる）。外の課題 1 つに対は 1 つで、同じ Key の対を足す・対にすると 409 `CounterpartExists`（本文の `key` に在る課題の番号）。対は `CreateIssue` の `counterpart` で作るか、在る課題を `PairIssue` で対にする（題を写しの題に替える。子はそのまま）。`CreateIssue` の `title` は 200 字までなので、外の課題の題が長ければ、送る側が頭の 200 字に切って送る（`PairIssue`・`SyncCounterpart` が写しの題から作る対の題と同じ字になる）。
   - 正本は Jira・GitHub。対の課題の題と状態は、roster の読み直し（`SyncCounterpart`）と `PairIssue` だけが書き、`UpdateIssue` で替えると 400 `ValidationException`。本文・待ち・親は替えられる。
   - 題: 課題の題は 200 字までなので、対の課題の題には写しの題（前後の空白を除いた物）の頭の 200 字を入れる（写しには全部）。
-  - 状態: `SyncCounterpart` の `category`（`todo`・`in_progress`・`done`。roster が Jira の status category・GitHub の open と closed から決める）を、同じ名の状態にする。`category` が無ければ替えない。
+  - 状態: `SyncCounterpart` の `category`（`todo`・`in_progress`・`done`。roster が Jira の status category・GitHub の open と closed から決める）を、同じ名の状態にする。`category` が無いか、読めない（`lost: true`）時は替えない（読めない対を `UpdateIssue` で訳を添えて閉じた後、読み直しが前の写しの種類を送っても開き直さない）。
   - 読めない時: roster が外の課題を読めなければ `lost: true` を送り、`counterpartLostAt`（読めない間の初めの時刻）が付く（`url`・`title`・`state` は要るので、前に読んだ写しの `counterpartRef` をそのまま送る）。読めた `SyncCounterpart`（`lost` が無いか false）で外れる。読めない印の付いた対だけは、`UpdateIssue` で `note`（訳。1〜500 字）を添えて状態を `done` にできる（訳は本文の終わりに `済みにした訳（<書いた人>・<時刻>）: <訳>` の 1 行で足す）。ほかの時の `note` は 400。
   - 移った時: 外の課題が移ったら（Jira の課題の project の移しなど）、`SyncCounterpart` の `movedTo` に今の Key を送る。対の Key と写しの Key を今の Key に替え、前の Key の写しは消す（結びの相手の Key は替えない）。今の Key の対が別に在れば 409。
   - 答えの課題は `counterpart`（Key）・`counterpartRef`（写しが在る時の写し）・`counterpartLostAt` を持つ。
