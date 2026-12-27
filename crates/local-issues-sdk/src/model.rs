@@ -283,6 +283,177 @@ impl ExpectedWait {
     }
 }
 
+/// 外の課題の Key（Jira の `ABC-12` か GitHub の `owner/repo#12`）。形は server が読む（違えば 400）。
+///
+/// This is a constrained type because its corresponding modeled Smithy shape has one or more
+/// [constraint traits]. Use [`ExternalKey::try_from`] to construct values of this type.
+///
+/// [constraint traits]: https://smithy.io/2.0/spec/constraint-traits.html
+///
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub(crate) struct ExternalKey(pub(crate) ::std::string::String);
+#[allow(dead_code)]
+impl ExternalKey {
+    /// Extracts a string slice containing the entire underlying `String`.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    /// Returns an immutable reference to the underlying [`::std::string::String`].
+    pub fn inner(&self) -> &::std::string::String {
+        &self.0
+    }
+
+    /// Consumes the value, returning the underlying [`::std::string::String`].
+    pub fn into_inner(self) -> ::std::string::String {
+        self.0
+    }
+}
+impl ExternalKey {
+    fn check_length(
+        string: &str,
+    ) -> ::std::result::Result<(), crate::model::external_key_internal::ConstraintViolation> {
+        let length = string.chars().count();
+
+        if (1..=200).contains(&length) {
+            Ok(())
+        } else {
+            Err(crate::model::external_key_internal::ConstraintViolation::Length(length))
+        }
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for ExternalKey {
+    type Error = crate::model::external_key_internal::ConstraintViolation;
+
+    /// Constructs a `ExternalKey` from an [`::std::string::String`], failing when the provided value does not satisfy the modeled constraints.
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, Self::Error> {
+        Self::check_length(&value)?;
+
+        Ok(Self(value))
+    }
+}
+impl crate::constrained::Constrained for ExternalKey {
+    type Unconstrained = ::std::string::String;
+}
+
+impl ::std::convert::From<::std::string::String>
+    for crate::constrained::MaybeConstrained<crate::model::ExternalKey>
+{
+    fn from(value: ::std::string::String) -> Self {
+        Self::Unconstrained(value)
+    }
+}
+
+impl ::std::fmt::Display for ExternalKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
+impl ::std::convert::From<ExternalKey> for ::std::string::String {
+    fn from(value: ExternalKey) -> Self {
+        value.into_inner()
+    }
+}
+
+/// 課題の番号（`local-12`）。受ける時は大文字・小文字を問わない。
+///
+/// This is a constrained type because its corresponding modeled Smithy shape has one or more
+/// [constraint traits]. Use [`IssueKey::try_from`] to construct values of this type.
+///
+/// [constraint traits]: https://smithy.io/2.0/spec/constraint-traits.html
+///
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub(crate) struct IssueKey(pub(crate) ::std::string::String);
+#[allow(dead_code)]
+impl IssueKey {
+    /// Extracts a string slice containing the entire underlying `String`.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    /// Returns an immutable reference to the underlying [`::std::string::String`].
+    pub fn inner(&self) -> &::std::string::String {
+        &self.0
+    }
+
+    /// Consumes the value, returning the underlying [`::std::string::String`].
+    pub fn into_inner(self) -> ::std::string::String {
+        self.0
+    }
+}
+impl IssueKey {
+    fn check_pattern(
+        string: ::std::string::String,
+    ) -> ::std::result::Result<
+        ::std::string::String,
+        crate::model::issue_key_internal::ConstraintViolation,
+    > {
+        let regex = Self::compile_regex();
+
+        if regex.is_match(&string) {
+            Ok(string)
+        } else {
+            Err(crate::model::issue_key_internal::ConstraintViolation::Pattern(string))
+        }
+    }
+
+    /// Attempts to compile the regex for this constrained type's `@pattern`.
+    /// This can fail if the specified regex is not supported by the `::regex` crate.
+    pub fn compile_regex() -> &'static ::regex::Regex {
+        static REGEX: std::sync::LazyLock<::regex::Regex> = std::sync::LazyLock::new(|| {
+            ::regex::Regex::new(r#"^[Ll][Oo][Cc][Aa][Ll]-[1-9][0-9]{0,15}$"#).expect(r#"The regular expression ^[Ll][Oo][Cc][Aa][Ll]-[1-9][0-9]{0,15}$ is not supported by the `regex` crate; feel free to file an issue under https://github.com/smithy-lang/smithy-rs/issues for support"#)
+        });
+
+        &REGEX
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for IssueKey {
+    type Error = crate::model::issue_key_internal::ConstraintViolation;
+
+    /// Constructs a `IssueKey` from an [`::std::string::String`], failing when the provided value does not satisfy the modeled constraints.
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, Self::Error> {
+        let value = Self::check_pattern(value)?;
+
+        Ok(Self(value))
+    }
+}
+impl crate::constrained::Constrained for IssueKey {
+    type Unconstrained = ::std::string::String;
+}
+
+impl ::std::convert::From<::std::string::String>
+    for crate::constrained::MaybeConstrained<crate::model::IssueKey>
+{
+    fn from(value: ::std::string::String) -> Self {
+        Self::Unconstrained(value)
+    }
+}
+
+impl ::std::fmt::Display for IssueKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
+impl ::std::convert::From<IssueKey> for ::std::string::String {
+    fn from(value: IssueKey) -> Self {
+        value.into_inner()
+    }
+}
+
+#[cfg(test)]
+mod test_issue_key {
+    #[test]
+    fn regex_compiles() {
+        crate::model::IssueKey::compile_regex();
+    }
+}
+
 /// 書いた人の名。
 ///
 /// This is a constrained type because its corresponding modeled Smithy shape has one or more
@@ -383,6 +554,14 @@ pub struct Issue {
     pub raised: ::std::option::Option<crate::model::Raise>,
     /// 待ちの長さと種類。無ければ欄ごと無い。
     pub expected_wait: ::std::option::Option<crate::model::ExpectedWait>,
+    /// 対の外の課題の Key（Jira の `ABC-12` か GitHub の `owner/repo#12`。GitHub は小文字に寄せた形）。対でなければ欄ごと無い。
+    pub counterpart: ::std::option::Option<::std::string::String>,
+    /// 対の外の課題の写し（写しが在る時だけ）。
+    pub counterpart_ref: ::std::option::Option<crate::model::ExternalRef>,
+    /// 対の外の課題を roster が読めないと書いた時刻（読めない間の初めの時刻。読めれば欄ごと無くなる）。
+    pub counterpart_lost_at: ::std::option::Option<::aws_smithy_types::DateTime>,
+    /// 親の課題の番号（`local-12`）。無ければ欄ごと無い。
+    pub parent: ::std::option::Option<::std::string::String>,
     /// 結び（相手の Key の順）。
     pub links: ::std::vec::Vec<crate::model::Link>,
     /// 本文。
@@ -430,6 +609,22 @@ impl Issue {
     pub fn expected_wait(&self) -> ::std::option::Option<&crate::model::ExpectedWait> {
         self.expected_wait.as_ref()
     }
+    /// 対の外の課題の Key（Jira の `ABC-12` か GitHub の `owner/repo#12`。GitHub は小文字に寄せた形）。対でなければ欄ごと無い。
+    pub fn counterpart(&self) -> ::std::option::Option<&str> {
+        self.counterpart.as_deref()
+    }
+    /// 対の外の課題の写し（写しが在る時だけ）。
+    pub fn counterpart_ref(&self) -> ::std::option::Option<&crate::model::ExternalRef> {
+        self.counterpart_ref.as_ref()
+    }
+    /// 対の外の課題を roster が読めないと書いた時刻（読めない間の初めの時刻。読めれば欄ごと無くなる）。
+    pub fn counterpart_lost_at(&self) -> ::std::option::Option<&::aws_smithy_types::DateTime> {
+        self.counterpart_lost_at.as_ref()
+    }
+    /// 親の課題の番号（`local-12`）。無ければ欄ごと無い。
+    pub fn parent(&self) -> ::std::option::Option<&str> {
+        self.parent.as_deref()
+    }
     /// 結び（相手の Key の順）。
     pub fn links(&self) -> &[crate::model::Link] {
         use std::ops::Deref;
@@ -445,102 +640,6 @@ impl Issue {
     /// Creates a new builder-style object to manufacture [`Issue`](crate::model::Issue).
     pub fn builder() -> crate::model::issue::Builder {
         crate::model::issue::Builder::default()
-    }
-}
-
-/// 課題の番号（`local-12`）。受ける時は大文字・小文字を問わない。
-///
-/// This is a constrained type because its corresponding modeled Smithy shape has one or more
-/// [constraint traits]. Use [`IssueKey::try_from`] to construct values of this type.
-///
-/// [constraint traits]: https://smithy.io/2.0/spec/constraint-traits.html
-///
-#[derive(
-    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
-)]
-pub(crate) struct IssueKey(pub(crate) ::std::string::String);
-#[allow(dead_code)]
-impl IssueKey {
-    /// Extracts a string slice containing the entire underlying `String`.
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-
-    /// Returns an immutable reference to the underlying [`::std::string::String`].
-    pub fn inner(&self) -> &::std::string::String {
-        &self.0
-    }
-
-    /// Consumes the value, returning the underlying [`::std::string::String`].
-    pub fn into_inner(self) -> ::std::string::String {
-        self.0
-    }
-}
-impl IssueKey {
-    fn check_pattern(
-        string: ::std::string::String,
-    ) -> ::std::result::Result<
-        ::std::string::String,
-        crate::model::issue_key_internal::ConstraintViolation,
-    > {
-        let regex = Self::compile_regex();
-
-        if regex.is_match(&string) {
-            Ok(string)
-        } else {
-            Err(crate::model::issue_key_internal::ConstraintViolation::Pattern(string))
-        }
-    }
-
-    /// Attempts to compile the regex for this constrained type's `@pattern`.
-    /// This can fail if the specified regex is not supported by the `::regex` crate.
-    pub fn compile_regex() -> &'static ::regex::Regex {
-        static REGEX: std::sync::LazyLock<::regex::Regex> = std::sync::LazyLock::new(|| {
-            ::regex::Regex::new(r#"^[Ll][Oo][Cc][Aa][Ll]-[1-9][0-9]{0,15}$"#).expect(r#"The regular expression ^[Ll][Oo][Cc][Aa][Ll]-[1-9][0-9]{0,15}$ is not supported by the `regex` crate; feel free to file an issue under https://github.com/smithy-lang/smithy-rs/issues for support"#)
-        });
-
-        &REGEX
-    }
-}
-impl ::std::convert::TryFrom<::std::string::String> for IssueKey {
-    type Error = crate::model::issue_key_internal::ConstraintViolation;
-
-    /// Constructs a `IssueKey` from an [`::std::string::String`], failing when the provided value does not satisfy the modeled constraints.
-    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, Self::Error> {
-        let value = Self::check_pattern(value)?;
-
-        Ok(Self(value))
-    }
-}
-impl crate::constrained::Constrained for IssueKey {
-    type Unconstrained = ::std::string::String;
-}
-
-impl ::std::convert::From<::std::string::String>
-    for crate::constrained::MaybeConstrained<crate::model::IssueKey>
-{
-    fn from(value: ::std::string::String) -> Self {
-        Self::Unconstrained(value)
-    }
-}
-
-impl ::std::fmt::Display for IssueKey {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        self.0.fmt(f)
-    }
-}
-
-impl ::std::convert::From<IssueKey> for ::std::string::String {
-    fn from(value: IssueKey) -> Self {
-        value.into_inner()
-    }
-}
-
-#[cfg(test)]
-mod test_issue_key {
-    #[test]
-    fn regex_compiles() {
-        crate::model::IssueKey::compile_regex();
     }
 }
 
@@ -762,6 +861,83 @@ impl ::std::convert::From<NextToken> for ::std::string::String {
     }
 }
 
+/// 読めない対を済みにする訳。
+///
+/// This is a constrained type because its corresponding modeled Smithy shape has one or more
+/// [constraint traits]. Use [`Note::try_from`] to construct values of this type.
+///
+/// [constraint traits]: https://smithy.io/2.0/spec/constraint-traits.html
+///
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub(crate) struct Note(pub(crate) ::std::string::String);
+#[allow(dead_code)]
+impl Note {
+    /// Extracts a string slice containing the entire underlying `String`.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    /// Returns an immutable reference to the underlying [`::std::string::String`].
+    pub fn inner(&self) -> &::std::string::String {
+        &self.0
+    }
+
+    /// Consumes the value, returning the underlying [`::std::string::String`].
+    pub fn into_inner(self) -> ::std::string::String {
+        self.0
+    }
+}
+impl Note {
+    fn check_length(
+        string: &str,
+    ) -> ::std::result::Result<(), crate::model::note_internal::ConstraintViolation> {
+        let length = string.chars().count();
+
+        if (1..=500).contains(&length) {
+            Ok(())
+        } else {
+            Err(crate::model::note_internal::ConstraintViolation::Length(
+                length,
+            ))
+        }
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for Note {
+    type Error = crate::model::note_internal::ConstraintViolation;
+
+    /// Constructs a `Note` from an [`::std::string::String`], failing when the provided value does not satisfy the modeled constraints.
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, Self::Error> {
+        Self::check_length(&value)?;
+
+        Ok(Self(value))
+    }
+}
+impl crate::constrained::Constrained for Note {
+    type Unconstrained = ::std::string::String;
+}
+
+impl ::std::convert::From<::std::string::String>
+    for crate::constrained::MaybeConstrained<crate::model::Note>
+{
+    fn from(value: ::std::string::String) -> Self {
+        Self::Unconstrained(value)
+    }
+}
+
+impl ::std::fmt::Display for Note {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
+impl ::std::convert::From<Note> for ::std::string::String {
+    fn from(value: Note) -> Self {
+        value.into_inner()
+    }
+}
+
 /// 結びの種類: `related`（関わる）・`part_of`（分けた一部）・`blocked_by`（待たされる）。
 ///
 /// This is a constrained type because its corresponding modeled Smithy shape has one or more
@@ -935,19 +1111,19 @@ impl ::std::convert::From<Words> for ::std::string::String {
     }
 }
 
-/// 外の課題の Key（Jira の `ABC-12` か GitHub の `owner/repo#12`）。形は server が読む（違えば 400）。
+/// 外の課題の題（写しの題）。課題の題は 200 字までなので、対の課題の題には頭の 200 字を入れる（写しには全部）。
 ///
 /// This is a constrained type because its corresponding modeled Smithy shape has one or more
-/// [constraint traits]. Use [`ExternalKey::try_from`] to construct values of this type.
+/// [constraint traits]. Use [`CopyTitle::try_from`] to construct values of this type.
 ///
 /// [constraint traits]: https://smithy.io/2.0/spec/constraint-traits.html
 ///
 #[derive(
     ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
 )]
-pub(crate) struct ExternalKey(pub(crate) ::std::string::String);
+pub(crate) struct CopyTitle(pub(crate) ::std::string::String);
 #[allow(dead_code)]
-impl ExternalKey {
+impl CopyTitle {
     /// Extracts a string slice containing the entire underlying `String`.
     pub fn as_str(&self) -> &str {
         &self.0
@@ -963,49 +1139,49 @@ impl ExternalKey {
         self.0
     }
 }
-impl ExternalKey {
+impl CopyTitle {
     fn check_length(
         string: &str,
-    ) -> ::std::result::Result<(), crate::model::external_key_internal::ConstraintViolation> {
+    ) -> ::std::result::Result<(), crate::model::copy_title_internal::ConstraintViolation> {
         let length = string.chars().count();
 
-        if (1..=200).contains(&length) {
+        if (1..=1000).contains(&length) {
             Ok(())
         } else {
-            Err(crate::model::external_key_internal::ConstraintViolation::Length(length))
+            Err(crate::model::copy_title_internal::ConstraintViolation::Length(length))
         }
     }
 }
-impl ::std::convert::TryFrom<::std::string::String> for ExternalKey {
-    type Error = crate::model::external_key_internal::ConstraintViolation;
+impl ::std::convert::TryFrom<::std::string::String> for CopyTitle {
+    type Error = crate::model::copy_title_internal::ConstraintViolation;
 
-    /// Constructs a `ExternalKey` from an [`::std::string::String`], failing when the provided value does not satisfy the modeled constraints.
+    /// Constructs a `CopyTitle` from an [`::std::string::String`], failing when the provided value does not satisfy the modeled constraints.
     fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, Self::Error> {
         Self::check_length(&value)?;
 
         Ok(Self(value))
     }
 }
-impl crate::constrained::Constrained for ExternalKey {
+impl crate::constrained::Constrained for CopyTitle {
     type Unconstrained = ::std::string::String;
 }
 
 impl ::std::convert::From<::std::string::String>
-    for crate::constrained::MaybeConstrained<crate::model::ExternalKey>
+    for crate::constrained::MaybeConstrained<crate::model::CopyTitle>
 {
     fn from(value: ::std::string::String) -> Self {
         Self::Unconstrained(value)
     }
 }
 
-impl ::std::fmt::Display for ExternalKey {
+impl ::std::fmt::Display for CopyTitle {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         self.0.fmt(f)
     }
 }
 
-impl ::std::convert::From<ExternalKey> for ::std::string::String {
-    fn from(value: ExternalKey) -> Self {
+impl ::std::convert::From<CopyTitle> for ::std::string::String {
+    fn from(value: CopyTitle) -> Self {
         value.into_inner()
     }
 }
@@ -1063,6 +1239,252 @@ impl ExternalRef {
     /// Creates a new builder-style object to manufacture [`ExternalRef`](crate::model::ExternalRef).
     pub fn builder() -> crate::model::external_ref::Builder {
         crate::model::external_ref::Builder::default()
+    }
+}
+
+/// 外の課題の URL（`https://` で始まる物だけ。形は server が読む）。
+///
+/// This is a constrained type because its corresponding modeled Smithy shape has one or more
+/// [constraint traits]. Use [`CopyUrl::try_from`] to construct values of this type.
+///
+/// [constraint traits]: https://smithy.io/2.0/spec/constraint-traits.html
+///
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub(crate) struct CopyUrl(pub(crate) ::std::string::String);
+#[allow(dead_code)]
+impl CopyUrl {
+    /// Extracts a string slice containing the entire underlying `String`.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    /// Returns an immutable reference to the underlying [`::std::string::String`].
+    pub fn inner(&self) -> &::std::string::String {
+        &self.0
+    }
+
+    /// Consumes the value, returning the underlying [`::std::string::String`].
+    pub fn into_inner(self) -> ::std::string::String {
+        self.0
+    }
+}
+impl CopyUrl {
+    fn check_length(
+        string: &str,
+    ) -> ::std::result::Result<(), crate::model::copy_url_internal::ConstraintViolation> {
+        let length = string.chars().count();
+
+        if (1..=2000).contains(&length) {
+            Ok(())
+        } else {
+            Err(crate::model::copy_url_internal::ConstraintViolation::Length(length))
+        }
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for CopyUrl {
+    type Error = crate::model::copy_url_internal::ConstraintViolation;
+
+    /// Constructs a `CopyUrl` from an [`::std::string::String`], failing when the provided value does not satisfy the modeled constraints.
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, Self::Error> {
+        Self::check_length(&value)?;
+
+        Ok(Self(value))
+    }
+}
+impl crate::constrained::Constrained for CopyUrl {
+    type Unconstrained = ::std::string::String;
+}
+
+impl ::std::convert::From<::std::string::String>
+    for crate::constrained::MaybeConstrained<crate::model::CopyUrl>
+{
+    fn from(value: ::std::string::String) -> Self {
+        Self::Unconstrained(value)
+    }
+}
+
+impl ::std::fmt::Display for CopyUrl {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
+impl ::std::convert::From<CopyUrl> for ::std::string::String {
+    fn from(value: CopyUrl) -> Self {
+        value.into_inner()
+    }
+}
+
+/// 外の道具の状態の字（そのまま）。
+///
+/// This is a constrained type because its corresponding modeled Smithy shape has one or more
+/// [constraint traits]. Use [`CopyState::try_from`] to construct values of this type.
+///
+/// [constraint traits]: https://smithy.io/2.0/spec/constraint-traits.html
+///
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub(crate) struct CopyState(pub(crate) ::std::string::String);
+#[allow(dead_code)]
+impl CopyState {
+    /// Extracts a string slice containing the entire underlying `String`.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    /// Returns an immutable reference to the underlying [`::std::string::String`].
+    pub fn inner(&self) -> &::std::string::String {
+        &self.0
+    }
+
+    /// Consumes the value, returning the underlying [`::std::string::String`].
+    pub fn into_inner(self) -> ::std::string::String {
+        self.0
+    }
+}
+impl CopyState {
+    fn check_length(
+        string: &str,
+    ) -> ::std::result::Result<(), crate::model::copy_state_internal::ConstraintViolation> {
+        let length = string.chars().count();
+
+        if (1..=100).contains(&length) {
+            Ok(())
+        } else {
+            Err(crate::model::copy_state_internal::ConstraintViolation::Length(length))
+        }
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for CopyState {
+    type Error = crate::model::copy_state_internal::ConstraintViolation;
+
+    /// Constructs a `CopyState` from an [`::std::string::String`], failing when the provided value does not satisfy the modeled constraints.
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, Self::Error> {
+        Self::check_length(&value)?;
+
+        Ok(Self(value))
+    }
+}
+impl crate::constrained::Constrained for CopyState {
+    type Unconstrained = ::std::string::String;
+}
+
+impl ::std::convert::From<::std::string::String>
+    for crate::constrained::MaybeConstrained<crate::model::CopyState>
+{
+    fn from(value: ::std::string::String) -> Self {
+        Self::Unconstrained(value)
+    }
+}
+
+impl ::std::fmt::Display for CopyState {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
+impl ::std::convert::From<CopyState> for ::std::string::String {
+    fn from(value: CopyState) -> Self {
+        value.into_inner()
+    }
+}
+
+/// 外の状態の種類（Jira の status category・GitHub の open と closed から roster が決める）: `todo`（未着手）・`in_progress`（進行中）・`done`（済み）。
+///
+/// This is a constrained type because its corresponding modeled Smithy shape has one or more
+/// [constraint traits]. Use [`CounterpartCategory::try_from`] to construct values of this type.
+///
+/// [constraint traits]: https://smithy.io/2.0/spec/constraint-traits.html
+///
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub(crate) struct CounterpartCategory(pub(crate) ::std::string::String);
+#[allow(dead_code)]
+impl CounterpartCategory {
+    /// Extracts a string slice containing the entire underlying `String`.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    /// Returns an immutable reference to the underlying [`::std::string::String`].
+    pub fn inner(&self) -> &::std::string::String {
+        &self.0
+    }
+
+    /// Consumes the value, returning the underlying [`::std::string::String`].
+    pub fn into_inner(self) -> ::std::string::String {
+        self.0
+    }
+}
+impl CounterpartCategory {
+    fn check_pattern(
+        string: ::std::string::String,
+    ) -> ::std::result::Result<
+        ::std::string::String,
+        crate::model::counterpart_category_internal::ConstraintViolation,
+    > {
+        let regex = Self::compile_regex();
+
+        if regex.is_match(&string) {
+            Ok(string)
+        } else {
+            Err(crate::model::counterpart_category_internal::ConstraintViolation::Pattern(string))
+        }
+    }
+
+    /// Attempts to compile the regex for this constrained type's `@pattern`.
+    /// This can fail if the specified regex is not supported by the `::regex` crate.
+    pub fn compile_regex() -> &'static ::regex::Regex {
+        static REGEX: std::sync::LazyLock<::regex::Regex> = std::sync::LazyLock::new(|| {
+            ::regex::Regex::new(r#"^(todo|in_progress|done)$"#).expect(r#"The regular expression ^(todo|in_progress|done)$ is not supported by the `regex` crate; feel free to file an issue under https://github.com/smithy-lang/smithy-rs/issues for support"#)
+        });
+
+        &REGEX
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for CounterpartCategory {
+    type Error = crate::model::counterpart_category_internal::ConstraintViolation;
+
+    /// Constructs a `CounterpartCategory` from an [`::std::string::String`], failing when the provided value does not satisfy the modeled constraints.
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, Self::Error> {
+        let value = Self::check_pattern(value)?;
+
+        Ok(Self(value))
+    }
+}
+impl crate::constrained::Constrained for CounterpartCategory {
+    type Unconstrained = ::std::string::String;
+}
+
+impl ::std::convert::From<::std::string::String>
+    for crate::constrained::MaybeConstrained<crate::model::CounterpartCategory>
+{
+    fn from(value: ::std::string::String) -> Self {
+        Self::Unconstrained(value)
+    }
+}
+
+impl ::std::fmt::Display for CounterpartCategory {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
+impl ::std::convert::From<CounterpartCategory> for ::std::string::String {
+    fn from(value: CounterpartCategory) -> Self {
+        value.into_inner()
+    }
+}
+
+#[cfg(test)]
+mod test_counterpart_category {
+    #[test]
+    fn regex_compiles() {
+        crate::model::CounterpartCategory::compile_regex();
     }
 }
 
@@ -1159,6 +1581,14 @@ pub struct IssueSummary {
     pub raised: ::std::option::Option<crate::model::Raise>,
     /// 待ちの長さと種類。無ければ欄ごと無い。
     pub expected_wait: ::std::option::Option<crate::model::ExpectedWait>,
+    /// 対の外の課題の Key（Jira の `ABC-12` か GitHub の `owner/repo#12`。GitHub は小文字に寄せた形）。対でなければ欄ごと無い。
+    pub counterpart: ::std::option::Option<::std::string::String>,
+    /// 対の外の課題の写し（写しが在る時だけ）。
+    pub counterpart_ref: ::std::option::Option<crate::model::ExternalRef>,
+    /// 対の外の課題を roster が読めないと書いた時刻（読めない間の初めの時刻。読めれば欄ごと無くなる）。
+    pub counterpart_lost_at: ::std::option::Option<::aws_smithy_types::DateTime>,
+    /// 親の課題の番号（`local-12`）。無ければ欄ごと無い。
+    pub parent: ::std::option::Option<::std::string::String>,
     /// 結び（相手の Key の順）。
     pub links: ::std::vec::Vec<crate::model::Link>,
 }
@@ -1203,6 +1633,22 @@ impl IssueSummary {
     /// 待ちの長さと種類。無ければ欄ごと無い。
     pub fn expected_wait(&self) -> ::std::option::Option<&crate::model::ExpectedWait> {
         self.expected_wait.as_ref()
+    }
+    /// 対の外の課題の Key（Jira の `ABC-12` か GitHub の `owner/repo#12`。GitHub は小文字に寄せた形）。対でなければ欄ごと無い。
+    pub fn counterpart(&self) -> ::std::option::Option<&str> {
+        self.counterpart.as_deref()
+    }
+    /// 対の外の課題の写し（写しが在る時だけ）。
+    pub fn counterpart_ref(&self) -> ::std::option::Option<&crate::model::ExternalRef> {
+        self.counterpart_ref.as_ref()
+    }
+    /// 対の外の課題を roster が読めないと書いた時刻（読めない間の初めの時刻。読めれば欄ごと無くなる）。
+    pub fn counterpart_lost_at(&self) -> ::std::option::Option<&::aws_smithy_types::DateTime> {
+        self.counterpart_lost_at.as_ref()
+    }
+    /// 親の課題の番号（`local-12`）。無ければ欄ごと無い。
+    pub fn parent(&self) -> ::std::option::Option<&str> {
+        self.parent.as_deref()
     }
     /// 結び（相手の Key の順）。
     pub fn links(&self) -> &[crate::model::Link] {
@@ -1901,6 +2347,79 @@ pub mod expected_wait {
         }
     }
 }
+pub(crate) mod external_key_internal {
+
+    #[derive(Debug, PartialEq)]
+    pub enum ConstraintViolation {
+        /// Error when a string doesn't satisfy its `@length` requirements.
+        Length(usize),
+    }
+
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            let message = match self {
+                Self::Length(length) => {
+                    format!("Value with length {} provided for 'dev.localissues#ExternalKey' failed to satisfy constraint: Member must have length between 1 and 200, inclusive", length)
+                }
+            };
+            write!(f, "{message}")
+        }
+    }
+
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            match self {
+                            Self::Length(length) => crate::model::ValidationExceptionField {
+                            message: format!("Value with length {} at '{}' failed to satisfy constraint: Member must have length between 1 and 200, inclusive", length, &path),
+                            path,
+                        },
+                        }
+        }
+    }
+}
+pub(crate) mod issue_key_internal {
+
+    #[derive(Debug, PartialEq)]
+    pub enum ConstraintViolation {
+        /// Error when a string doesn't satisfy its `@pattern`.
+        /// Contains the String that failed the pattern.
+        Pattern(String),
+    }
+
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            let message = match self {
+                Self::Pattern(_) => {
+                    format!(
+                        r#"Value provided for `dev.localissues#IssueKey` failed to satisfy the constraint: Member must match the regular expression pattern: {}"#,
+                        r#"^[Ll][Oo][Cc][Aa][Ll]-[1-9][0-9]{0,15}$"#
+                    )
+                }
+            };
+            write!(f, "{message}")
+        }
+    }
+
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            match self {
+                            #[allow(unused_variables)]
+    Self::Pattern(_) => crate::model::ValidationExceptionField {
+                            message: format!("Value at '{}' failed to satisfy constraint: Member must satisfy regular expression pattern: {}", &path, r#"^[Ll][Oo][Cc][Aa][Ll]-[1-9][0-9]{0,15}$"#),
+                            path
+                        },
+                        }
+        }
+    }
+}
 pub(crate) mod actor_internal {
 
     #[derive(Debug, PartialEq)]
@@ -2023,6 +2542,10 @@ pub mod issue {
         pub(crate) updated_by: ::std::option::Option<::std::string::String>,
         pub(crate) raised: ::std::option::Option<crate::model::Raise>,
         pub(crate) expected_wait: ::std::option::Option<crate::model::ExpectedWait>,
+        pub(crate) counterpart: ::std::option::Option<::std::string::String>,
+        pub(crate) counterpart_ref: ::std::option::Option<crate::model::ExternalRef>,
+        pub(crate) counterpart_lost_at: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) parent: ::std::option::Option<::std::string::String>,
         pub(crate) links: ::std::option::Option<::std::vec::Vec<crate::model::Link>>,
         pub(crate) body: ::std::option::Option<::std::string::String>,
     }
@@ -2075,6 +2598,32 @@ pub mod issue {
             self.expected_wait = input;
             self
         }
+        /// 対の外の課題の Key（Jira の `ABC-12` か GitHub の `owner/repo#12`。GitHub は小文字に寄せた形）。対でなければ欄ごと無い。
+        pub fn counterpart(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+            self.counterpart = input;
+            self
+        }
+        /// 対の外の課題の写し（写しが在る時だけ）。
+        pub fn counterpart_ref(
+            mut self,
+            input: ::std::option::Option<crate::model::ExternalRef>,
+        ) -> Self {
+            self.counterpart_ref = input;
+            self
+        }
+        /// 対の外の課題を roster が読めないと書いた時刻（読めない間の初めの時刻。読めれば欄ごと無くなる）。
+        pub fn counterpart_lost_at(
+            mut self,
+            input: ::std::option::Option<::aws_smithy_types::DateTime>,
+        ) -> Self {
+            self.counterpart_lost_at = input;
+            self
+        }
+        /// 親の課題の番号（`local-12`）。無ければ欄ごと無い。
+        pub fn parent(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+            self.parent = input;
+            self
+        }
         /// 結び（相手の Key の順）。
         pub fn links(mut self, input: ::std::vec::Vec<crate::model::Link>) -> Self {
             self.links = Some(input);
@@ -2113,48 +2662,13 @@ pub mod issue {
                     .ok_or(ConstraintViolation::MissingUpdatedBy)?,
                 raised: self.raised,
                 expected_wait: self.expected_wait,
+                counterpart: self.counterpart,
+                counterpart_ref: self.counterpart_ref,
+                counterpart_lost_at: self.counterpart_lost_at,
+                parent: self.parent,
                 links: self.links.ok_or(ConstraintViolation::MissingLinks)?,
                 body: self.body.ok_or(ConstraintViolation::MissingBody)?,
             })
-        }
-    }
-}
-pub(crate) mod issue_key_internal {
-
-    #[derive(Debug, PartialEq)]
-    pub enum ConstraintViolation {
-        /// Error when a string doesn't satisfy its `@pattern`.
-        /// Contains the String that failed the pattern.
-        Pattern(String),
-    }
-
-    impl ::std::fmt::Display for ConstraintViolation {
-        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            let message = match self {
-                Self::Pattern(_) => {
-                    format!(
-                        r#"Value provided for `dev.localissues#IssueKey` failed to satisfy the constraint: Member must match the regular expression pattern: {}"#,
-                        r#"^[Ll][Oo][Cc][Aa][Ll]-[1-9][0-9]{0,15}$"#
-                    )
-                }
-            };
-            write!(f, "{message}")
-        }
-    }
-
-    impl ::std::error::Error for ConstraintViolation {}
-    impl ConstraintViolation {
-        pub(crate) fn as_validation_exception_field(
-            self,
-            path: ::std::string::String,
-        ) -> crate::model::ValidationExceptionField {
-            match self {
-                            #[allow(unused_variables)]
-    Self::Pattern(_) => crate::model::ValidationExceptionField {
-                            message: format!("Value at '{}' failed to satisfy constraint: Member must satisfy regular expression pattern: {}", &path, r#"^[Ll][Oo][Cc][Aa][Ll]-[1-9][0-9]{0,15}$"#),
-                            path
-                        },
-                        }
         }
     }
 }
@@ -2254,6 +2768,40 @@ pub(crate) mod next_token_internal {
         }
     }
 }
+pub(crate) mod note_internal {
+
+    #[derive(Debug, PartialEq)]
+    pub enum ConstraintViolation {
+        /// Error when a string doesn't satisfy its `@length` requirements.
+        Length(usize),
+    }
+
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            let message = match self {
+                Self::Length(length) => {
+                    format!("Value with length {} provided for 'dev.localissues#Note' failed to satisfy constraint: Member must have length between 1 and 500, inclusive", length)
+                }
+            };
+            write!(f, "{message}")
+        }
+    }
+
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            match self {
+                            Self::Length(length) => crate::model::ValidationExceptionField {
+                            message: format!("Value with length {} at '{}' failed to satisfy constraint: Member must have length between 1 and 500, inclusive", length, &path),
+                            path,
+                        },
+                        }
+        }
+    }
+}
 pub(crate) mod link_kind_internal {
 
     #[derive(Debug, PartialEq)]
@@ -2327,7 +2875,7 @@ pub(crate) mod words_internal {
         }
     }
 }
-pub(crate) mod external_key_internal {
+pub(crate) mod copy_title_internal {
 
     #[derive(Debug, PartialEq)]
     pub enum ConstraintViolation {
@@ -2339,7 +2887,7 @@ pub(crate) mod external_key_internal {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             let message = match self {
                 Self::Length(length) => {
-                    format!("Value with length {} provided for 'dev.localissues#ExternalKey' failed to satisfy constraint: Member must have length between 1 and 200, inclusive", length)
+                    format!("Value with length {} provided for 'dev.localissues#CopyTitle' failed to satisfy constraint: Member must have length between 1 and 1000, inclusive", length)
                 }
             };
             write!(f, "{message}")
@@ -2354,7 +2902,7 @@ pub(crate) mod external_key_internal {
         ) -> crate::model::ValidationExceptionField {
             match self {
                             Self::Length(length) => crate::model::ValidationExceptionField {
-                            message: format!("Value with length {} at '{}' failed to satisfy constraint: Member must have length between 1 and 200, inclusive", length, &path),
+                            message: format!("Value with length {} at '{}' failed to satisfy constraint: Member must have length between 1 and 1000, inclusive", length, &path),
                             path,
                         },
                         }
@@ -2478,6 +3026,113 @@ pub mod external_ref {
                 state: self.state.ok_or(ConstraintViolation::MissingState)?,
                 copied_at: self.copied_at.ok_or(ConstraintViolation::MissingCopiedAt)?,
             })
+        }
+    }
+}
+pub(crate) mod copy_url_internal {
+
+    #[derive(Debug, PartialEq)]
+    pub enum ConstraintViolation {
+        /// Error when a string doesn't satisfy its `@length` requirements.
+        Length(usize),
+    }
+
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            let message = match self {
+                Self::Length(length) => {
+                    format!("Value with length {} provided for 'dev.localissues#CopyUrl' failed to satisfy constraint: Member must have length between 1 and 2000, inclusive", length)
+                }
+            };
+            write!(f, "{message}")
+        }
+    }
+
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            match self {
+                            Self::Length(length) => crate::model::ValidationExceptionField {
+                            message: format!("Value with length {} at '{}' failed to satisfy constraint: Member must have length between 1 and 2000, inclusive", length, &path),
+                            path,
+                        },
+                        }
+        }
+    }
+}
+pub(crate) mod copy_state_internal {
+
+    #[derive(Debug, PartialEq)]
+    pub enum ConstraintViolation {
+        /// Error when a string doesn't satisfy its `@length` requirements.
+        Length(usize),
+    }
+
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            let message = match self {
+                Self::Length(length) => {
+                    format!("Value with length {} provided for 'dev.localissues#CopyState' failed to satisfy constraint: Member must have length between 1 and 100, inclusive", length)
+                }
+            };
+            write!(f, "{message}")
+        }
+    }
+
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            match self {
+                            Self::Length(length) => crate::model::ValidationExceptionField {
+                            message: format!("Value with length {} at '{}' failed to satisfy constraint: Member must have length between 1 and 100, inclusive", length, &path),
+                            path,
+                        },
+                        }
+        }
+    }
+}
+pub(crate) mod counterpart_category_internal {
+
+    #[derive(Debug, PartialEq)]
+    pub enum ConstraintViolation {
+        /// Error when a string doesn't satisfy its `@pattern`.
+        /// Contains the String that failed the pattern.
+        Pattern(String),
+    }
+
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            let message = match self {
+                Self::Pattern(_) => {
+                    format!(
+                        r#"Value provided for `dev.localissues#CounterpartCategory` failed to satisfy the constraint: Member must match the regular expression pattern: {}"#,
+                        r#"^(todo|in_progress|done)$"#
+                    )
+                }
+            };
+            write!(f, "{message}")
+        }
+    }
+
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            match self {
+                            #[allow(unused_variables)]
+    Self::Pattern(_) => crate::model::ValidationExceptionField {
+                            message: format!("Value at '{}' failed to satisfy constraint: Member must satisfy regular expression pattern: {}", &path, r#"^(todo|in_progress|done)$"#),
+                            path
+                        },
+                        }
         }
     }
 }
@@ -2713,6 +3368,10 @@ pub mod issue_summary {
         pub(crate) updated_by: ::std::option::Option<::std::string::String>,
         pub(crate) raised: ::std::option::Option<crate::model::Raise>,
         pub(crate) expected_wait: ::std::option::Option<crate::model::ExpectedWait>,
+        pub(crate) counterpart: ::std::option::Option<::std::string::String>,
+        pub(crate) counterpart_ref: ::std::option::Option<crate::model::ExternalRef>,
+        pub(crate) counterpart_lost_at: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) parent: ::std::option::Option<::std::string::String>,
         pub(crate) links: ::std::option::Option<::std::vec::Vec<crate::model::Link>>,
     }
     impl Builder {
@@ -2764,6 +3423,32 @@ pub mod issue_summary {
             self.expected_wait = input;
             self
         }
+        /// 対の外の課題の Key（Jira の `ABC-12` か GitHub の `owner/repo#12`。GitHub は小文字に寄せた形）。対でなければ欄ごと無い。
+        pub fn counterpart(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+            self.counterpart = input;
+            self
+        }
+        /// 対の外の課題の写し（写しが在る時だけ）。
+        pub fn counterpart_ref(
+            mut self,
+            input: ::std::option::Option<crate::model::ExternalRef>,
+        ) -> Self {
+            self.counterpart_ref = input;
+            self
+        }
+        /// 対の外の課題を roster が読めないと書いた時刻（読めない間の初めの時刻。読めれば欄ごと無くなる）。
+        pub fn counterpart_lost_at(
+            mut self,
+            input: ::std::option::Option<::aws_smithy_types::DateTime>,
+        ) -> Self {
+            self.counterpart_lost_at = input;
+            self
+        }
+        /// 親の課題の番号（`local-12`）。無ければ欄ごと無い。
+        pub fn parent(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+            self.parent = input;
+            self
+        }
         /// 結び（相手の Key の順）。
         pub fn links(mut self, input: ::std::vec::Vec<crate::model::Link>) -> Self {
             self.links = Some(input);
@@ -2797,6 +3482,10 @@ pub mod issue_summary {
                     .ok_or(ConstraintViolation::MissingUpdatedBy)?,
                 raised: self.raised,
                 expected_wait: self.expected_wait,
+                counterpart: self.counterpart,
+                counterpart_ref: self.counterpart_ref,
+                counterpart_lost_at: self.counterpart_lost_at,
+                parent: self.parent,
                 links: self.links.ok_or(ConstraintViolation::MissingLinks)?,
             })
         }

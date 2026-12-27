@@ -40,10 +40,10 @@ local-issues が受けるのは、`Host` が `127.0.0.1`・`localhost` の要求
 
 ```sh
 container system dns list                    # Apple Container だけ。domain box が出るか（出なければ、上の節）
-container image pull ghcr.io/uraitakahito/local-issues:v0.2.1
-container image inspect ghcr.io/uraitakahito/local-issues:v0.2.1 | grep -o 'sha256:[0-9a-f]*'   # release の digest がこの中にあるか
+container image pull ghcr.io/uraitakahito/local-issues:v0.3.0
+container image inspect ghcr.io/uraitakahito/local-issues:v0.3.0 | grep -o 'sha256:[0-9a-f]*'   # release の digest がこの中にあるか
 container volume create local-issues-data-v1
-container run -d --name local-issues.box -p 127.0.0.1:8811:8080 -v local-issues-data-v1:/data -e LOCAL_ISSUES_ALLOWED_OWNERS=example-user -m 200M --cpus 1 ghcr.io/uraitakahito/local-issues:v0.2.1
+container run -d --name local-issues.box -p 127.0.0.1:8811:8080 -v local-issues-data-v1:/data -e LOCAL_ISSUES_ALLOWED_OWNERS=example-user -m 200M --cpus 1 ghcr.io/uraitakahito/local-issues:v0.3.0
 ```
 
 - digest の見方: `container image inspect` の行が出す値のどれかが、release の digest と同じならよい。Apple Container の `container image list` に出る digest は、Apple Container が付ける別の値なので、比べるのに使わない。
@@ -66,7 +66,7 @@ container run -d --name local-issues.box -p 127.0.0.1:8811:8080 -v local-issues-
 
   答えは `{"before":[…],"owners":[…],"updatedAt":"…","updatedBy":"admin-socket"}`（前の一覧と今の一覧）。roster では CEO が自分の terminal で `roster task allow-owners` を打つ（中でこの命令を打つ。AI の session からは roster の guard が止める）。
 - 一覧を読むのは host の口の `GET /settings/allowed-owners`（一覧と、最後に変えた時刻 `updatedAt`・道 `updatedBy`。`updatedBy` は `admin-socket` か `LOCAL_ISSUES_ALLOWED_OWNERS` で、書いた人の名ではない）。
-- 0.1.0 の「会社の owner の一覧」（`/settings/company-owners`）は 0.2.0 で無くなった。DB の行は消さないので、0.1.0 へ戻すと前の一覧で動く。
+- 0.1.0 の「会社の owner の一覧」（`/settings/company-owners`）は 0.2.0 で無くなった。DB の行は消さないので、0.2.x の DB のまま 0.1.0 へ戻すと前の一覧で動く（0.3.0 の移行を当てた DB は、0.2.x にも 0.1.0 にも戻せない。下の「バージョンを上げる」）。
 
 ## 止める・起こし直す
 
@@ -91,6 +91,10 @@ host を起こし直した後は、roster の `roster setup` が `local-issues.b
 ## バージョンを上げる
 
 1. [CHANGELOG.md](https://github.com/uraitakahito/local-issues/blob/main/CHANGELOG.md) で、API と移行の SQL が変わるかを見る（移行が足されたバージョンは、当てた後に前のバージョンへ戻せない）。
+
+   > [!WARNING]
+   > 0.3.0 は移行（`crates/server/migrations/0002_counterparts.sql`。課題に対・親・読めない印の欄を足す）を足した。起きた時に当たり、当てた DB は 0.2.1 までのバージョンでは開けない（sqlx が知らない移行を見て、起きずに落ちる）。0.2.1 から上げる前に、必ず 3 の控えを取る。戻す時は、その控えを「控えから戻す」で入れてから、前のバージョンで起こす（上げた後に書いた課題は戻らない）。
+
 2. 新しいバージョンの image を pull し、digest を release の値と見比べる（「初めて起こす」の `container image pull` と `container image inspect` の行のバージョンを替えて打つ）。
 3. 「控えを取る」をする。
 4. 止めて、container を消し、新しいバージョンで起こす。volume はそのまま付くので、data は残る。
@@ -101,7 +105,7 @@ host を起こし直した後は、roster の `roster setup` が `local-issues.b
    container run -d --name local-issues.box -p 127.0.0.1:8811:8080 -v local-issues-data-v1:/data -e LOCAL_ISSUES_ALLOWED_OWNERS=example-user -m 200M --cpus 1 ghcr.io/uraitakahito/local-issues:v<新しいバージョン>
    ```
 
-5. 「確かめる」をする。駄目なら、`container stop local-issues.box`・`container rm local-issues.box` の後、前のバージョンで `container run` を打つ（移行が足されていなければ、同じ volume で起きる。足されていたら、3 の控えから戻す。「控えから戻す」）。
+5. 「確かめる」をする。駄目なら、`container stop local-issues.box`・`container rm local-issues.box` の後、前のバージョンで `container run` を打つ（移行が足されていなければ、同じ volume で起きる。足されていたら（0.2.1 から 0.3.0 など）、3 の控えから戻す。「控えから戻す」）。
 6. 古い image は `container image rm` で消す。
 
 ## 控えを取る

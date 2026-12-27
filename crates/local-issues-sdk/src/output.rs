@@ -213,6 +213,27 @@ impl LowerIssueOutput {
 #[derive(
     ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
 )]
+pub struct PairIssueOutput {
+    /// 課題 1 つ（本文つき）。
+    pub issue: crate::model::Issue,
+}
+impl PairIssueOutput {
+    /// 課題 1 つ（本文つき）。
+    pub fn issue(&self) -> &crate::model::Issue {
+        &self.issue
+    }
+}
+impl PairIssueOutput {
+    /// Creates a new builder-style object to manufacture [`PairIssueOutput`](crate::output::PairIssueOutput).
+    pub fn builder() -> crate::output::pair_issue_output::Builder {
+        crate::output::pair_issue_output::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
 pub struct PutExternalRefOutput {
     /// 外の課題の写し（Key・URL・題・状態だけ。本文・コメントは持たない）。
     pub r#ref: crate::model::ExternalRef,
@@ -227,6 +248,27 @@ impl PutExternalRefOutput {
     /// Creates a new builder-style object to manufacture [`PutExternalRefOutput`](crate::output::PutExternalRefOutput).
     pub fn builder() -> crate::output::put_external_ref_output::Builder {
         crate::output::put_external_ref_output::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct SyncCounterpartOutput {
+    /// 書いた後の対の課題。
+    pub issue: crate::model::Issue,
+}
+impl SyncCounterpartOutput {
+    /// 書いた後の対の課題。
+    pub fn issue(&self) -> &crate::model::Issue {
+        &self.issue
+    }
+}
+impl SyncCounterpartOutput {
+    /// Creates a new builder-style object to manufacture [`SyncCounterpartOutput`](crate::output::SyncCounterpartOutput).
+    pub fn builder() -> crate::output::sync_counterpart_output::Builder {
+        crate::output::sync_counterpart_output::Builder::default()
     }
 }
 
@@ -825,6 +867,61 @@ pub mod lower_issue_output {
         }
     }
 }
+/// See [`PairIssueOutput`](crate::output::PairIssueOutput).
+pub mod pair_issue_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `issue` was not provided but it is required when building `PairIssueOutput`.
+        MissingIssue,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingIssue => write!(
+                    f,
+                    "`issue` was not provided but it is required when building `PairIssueOutput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::PairIssueOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`PairIssueOutput`](crate::output::PairIssueOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) issue: ::std::option::Option<crate::model::Issue>,
+    }
+    impl Builder {
+        /// 課題 1 つ（本文つき）。
+        pub fn issue(mut self, input: crate::model::Issue) -> Self {
+            self.issue = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`PairIssueOutput`](crate::output::PairIssueOutput).
+        ///
+        /// The builder fails to construct a [`PairIssueOutput`](crate::output::PairIssueOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::PairIssueOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::PairIssueOutput, ConstraintViolation> {
+            Ok(crate::output::PairIssueOutput {
+                issue: self.issue.ok_or(ConstraintViolation::MissingIssue)?,
+            })
+        }
+    }
+}
 /// See [`PutExternalRefOutput`](crate::output::PutExternalRefOutput).
 pub mod put_external_ref_output {
 
@@ -873,6 +970,58 @@ pub mod put_external_ref_output {
         ) -> Result<crate::output::PutExternalRefOutput, ConstraintViolation> {
             Ok(crate::output::PutExternalRefOutput {
                 r#ref: self.r#ref.ok_or(ConstraintViolation::MissingRef)?,
+            })
+        }
+    }
+}
+/// See [`SyncCounterpartOutput`](crate::output::SyncCounterpartOutput).
+pub mod sync_counterpart_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `issue` was not provided but it is required when building `SyncCounterpartOutput`.
+        MissingIssue,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingIssue => write!(f, "`issue` was not provided but it is required when building `SyncCounterpartOutput`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::SyncCounterpartOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`SyncCounterpartOutput`](crate::output::SyncCounterpartOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) issue: ::std::option::Option<crate::model::Issue>,
+    }
+    impl Builder {
+        /// 書いた後の対の課題。
+        pub fn issue(mut self, input: crate::model::Issue) -> Self {
+            self.issue = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`SyncCounterpartOutput`](crate::output::SyncCounterpartOutput).
+        ///
+        /// The builder fails to construct a [`SyncCounterpartOutput`](crate::output::SyncCounterpartOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::SyncCounterpartOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::SyncCounterpartOutput, ConstraintViolation> {
+            Ok(crate::output::SyncCounterpartOutput {
+                issue: self.issue.ok_or(ConstraintViolation::MissingIssue)?,
             })
         }
     }

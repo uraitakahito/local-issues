@@ -21,11 +21,26 @@ where
         } = ::aws_smithy_runtime_api::http::Request::try_from(request)?.into_parts();
         let query_string = uri.query().unwrap_or("");
         let pairs = ::form_urlencoded::parse(query_string.as_bytes());
+        let mut counterpart_seen = false;
+        let mut has_counterpart_seen = false;
         let mut linked_to_seen = false;
         let mut max_results_seen = false;
         let mut next_token_seen = false;
+        let mut parent_seen = false;
         let mut status_seen = false;
         for (k, v) in pairs {
+            if !counterpart_seen && k == "counterpart" {
+                input = input.set_counterpart(
+                    crate::protocol_serde::shape_list_issues_input::de_counterpart(&v)?,
+                );
+                counterpart_seen = true;
+            }
+            if !has_counterpart_seen && k == "hasCounterpart" {
+                input = input.set_has_counterpart(
+                    crate::protocol_serde::shape_list_issues_input::de_has_counterpart(&v)?,
+                );
+                has_counterpart_seen = true;
+            }
             if !linked_to_seen && k == "linkedTo" {
                 input = input.set_linked_to(
                     crate::protocol_serde::shape_list_issues_input::de_linked_to(&v)?,
@@ -43,6 +58,12 @@ where
                     crate::protocol_serde::shape_list_issues_input::de_next_token(&v)?,
                 );
                 next_token_seen = true;
+            }
+            if !parent_seen && k == "parent" {
+                input = input.set_parent(
+                    crate::protocol_serde::shape_list_issues_input::de_parent(&v)?,
+                );
+                parent_seen = true;
             }
             if !status_seen && k == "status" {
                 input = input.set_status(

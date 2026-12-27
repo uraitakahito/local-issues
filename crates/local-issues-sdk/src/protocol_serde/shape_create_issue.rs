@@ -123,6 +123,33 @@ pub fn ser_create_issue_http_error(
                     .status(400)
                     .body(::aws_smithy_http_server::body::to_boxed(payload))?
             }
+            crate::error::CreateIssueError::CounterpartExists(output) => {
+                let payload =
+                    crate::protocol_serde::shape_counterpart_exists::ser_counterpart_exists_error(
+                        output,
+                    )?;
+                #[allow(unused_mut)]
+                let mut builder = ::http_1x::Response::builder();
+                builder = ::aws_smithy_http::header::set_response_header_if_absent(
+                    builder,
+                    ::http_1x::header::CONTENT_TYPE,
+                    "application/json",
+                );
+                builder = ::aws_smithy_http::header::set_response_header_if_absent(
+                    builder,
+                    ::http_1x::header::HeaderName::from_static("x-amzn-errortype"),
+                    "CounterpartExists",
+                );
+                let content_length = payload.len();
+                builder = ::aws_smithy_http::header::set_response_header_if_absent(
+                    builder,
+                    ::http_1x::header::CONTENT_LENGTH,
+                    content_length,
+                );
+                builder
+                    .status(409)
+                    .body(::aws_smithy_http_server::body::to_boxed(payload))?
+            }
             crate::error::CreateIssueError::Forbidden(output) => {
                 let payload = crate::protocol_serde::shape_forbidden::ser_forbidden_error(output)?;
                 #[allow(unused_mut)]
@@ -268,6 +295,15 @@ pub(crate) fn de_create_issue(
                             .transpose()?,
                         );
                     }
+                    "counterpart" => {
+                        builder = builder.set_counterpart(
+                            ::aws_smithy_json::deserialize::token::expect_string_or_null(
+                                tokens.next(),
+                            )?
+                            .map(|s| s.to_unescaped().map(|u| u.into_owned()))
+                            .transpose()?,
+                        );
+                    }
                     "expectedWait" => {
                         builder = builder.set_expected_wait(
                             crate::protocol_serde::shape_expected_wait::de_expected_wait(
@@ -275,6 +311,15 @@ pub(crate) fn de_create_issue(
                                 _value,
                                 depth + 1,
                             )?,
+                        );
+                    }
+                    "parent" => {
+                        builder = builder.set_parent(
+                            ::aws_smithy_json::deserialize::token::expect_string_or_null(
+                                tokens.next(),
+                            )?
+                            .map(|s| s.to_unescaped().map(|u| u.into_owned()))
+                            .transpose()?,
                         );
                     }
                     "status" => {

@@ -184,6 +184,80 @@ impl App {
         assert_eq!(status, StatusCode::CREATED, "{body}");
         body["issue"]["key"].as_str().expect("番号").to_owned()
     }
+
+    /// 課題を足す（入力を名指す）。足した課題を返す。
+    async fn create_with(&self, input: Value) -> Value {
+        let (status, _, body) = self.call(Method::POST, "/issues", Some(input)).await;
+        assert_eq!(status, StatusCode::CREATED, "{body}");
+        body["issue"].clone()
+    }
+
+    /// 課題 1 つを読む。
+    async fn issue(&self, key: &str) -> Value {
+        let (status, _, body) = self
+            .call(Method::GET, &format!("/issues/{key}"), None)
+            .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        body["issue"].clone()
+    }
+
+    /// 課題を変える（`PATCH`）。
+    async fn patch(&self, key: &str, input: Value) -> (StatusCode, Option<String>, Value) {
+        self.call(Method::PATCH, &format!("/issues/{key}"), Some(input))
+            .await
+    }
+
+    /// 変えるのを 400 `ValidationException` で断られるのを見て、訳を返す。
+    async fn patch_refused(&self, key: &str, input: Value) -> String {
+        let (status, kind, body) = self.patch(key, input.clone()).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{input}: {body}");
+        assert_eq!(kind.as_deref(), Some("ValidationException"), "{input}");
+        body["message"].as_str().expect("訳").to_owned()
+    }
+
+    /// 対の読み直しを送る（`PUT /counterparts`）。
+    async fn sync(&self, input: Value) -> (StatusCode, Option<String>, Value) {
+        self.call(Method::PUT, "/counterparts", Some(input)).await
+    }
+
+    /// 一覧の番号。
+    async fn list_keys(&self, query: &str) -> Vec<String> {
+        let (status, _, body) = self
+            .call(Method::GET, &format!("/issues?{query}"), None)
+            .await;
+        assert_eq!(status, StatusCode::OK, "{query}: {body}");
+        body["issues"]
+            .as_array()
+            .expect("一覧")
+            .iter()
+            .map(|i| i["key"].as_str().expect("番号").to_owned())
+            .collect()
+    }
+
+    /// 外へ出す字の当ての、当たった物。
+    async fn outbound_matches(&self, text: &str) -> Value {
+        let (status, _, body) = self
+            .call(
+                Method::POST,
+                "/check-outbound",
+                Some(json!({ "text": text, "repo": "example-org/repo" })),
+            )
+            .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["checked"], true);
+        body["matches"].clone()
+    }
+}
+
+/// 読み直しの本文（作り物の URL・状態）。
+fn sync_input(counterpart: &str, title: &str) -> Value {
+    json!({
+        "counterpart": counterpart,
+        "url": "https://example.com/1",
+        "title": title,
+        "state": "open",
+        "actor": "example-tpm"
+    })
 }
 
 #[tokio::test]
@@ -793,7 +867,567 @@ async fn allowed_owners_are_seeded_once() {
     assert!(seed_allowed_owners(&db, "-bad").await.is_err());
 }
 
-/// 表の決まり（上げた印のそろい・状態の値・待ちのそろい・GitHub の Key の小文字）を、DB が自分で断る。
+/// 対は外の課題 1 つに 1 つ: 同じ Key（GitHub は大文字・小文字を問わない）で足すと 409 と在る番号。形の違う Key は 400。
+#[tokio::test]
+async fn counterparts_are_one_per_key() {
+    let app = App::new().await;
+    let issue = app
+        .create_with(json!({ "title": "作り物の対の課題", "counterpart": "EXAMPLE-1", "actor": "example-tpm" }))
+        .await;
+    assert_eq!(issue["key"], "local-1");
+    assert_eq!(issue["counterpart"], "EXAMPLE-1");
+    assert!(issue.get("counterpartRef").is_none(), "{issue}");
+    assert!(issue.get("counterpartLostAt").is_none());
+    assert!(issue.get("parent").is_none());
+    let issue = app
+        .create_with(json!({ "title": "作り物の対の課題 2", "counterpart": "Example/Repo#2", "actor": "example-tpm" }))
+        .await;
+    assert_eq!(issue["counterpart"], "example/repo#2");
+    for (counterpart, existing) in [("EXAMPLE-1", "local-1"), ("example/REPO#2", "local-2")] {
+        let (status, kind, body) = app
+            .call(
+                Method::POST,
+                "/issues",
+                Some(json!({ "title": "送り直し", "counterpart": counterpart, "actor": "example-tpm" })),
+            )
+            .await;
+        assert_eq!(status, StatusCode::CONFLICT, "{counterpart}: {body}");
+        assert_eq!(kind.as_deref(), Some("CounterpartExists"));
+        assert_eq!(body["key"], existing);
+    }
+    for counterpart in ["local-3", "t-abcd", "not a key"] {
+        let (status, kind, _) = app
+            .call(
+                Method::POST,
+                "/issues",
+                Some(json!({ "title": "作り物", "counterpart": counterpart, "actor": "example-tpm" })),
+            )
+            .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{counterpart}");
+        assert_eq!(kind.as_deref(), Some("ValidationException"));
+    }
+    // 断った要求は課題を作らない。
+    assert_eq!(app.list_keys("").await, ["local-1", "local-2"]);
+}
+
+/// 在る課題を対にする: 題を写しの題（頭の 200 字）に替え、子はそのまま。別の対・同じ Key の別の対は 409。
+#[tokio::test]
+async fn pair_issue_takes_the_copy_title() {
+    let app = App::new().await;
+    app.create("作り物の個人の課題").await;
+    app.create_with(
+        json!({ "title": "作り物の子の課題", "parent": "local-1", "actor": "example-actor" }),
+    )
+    .await;
+    app.create_with(
+        json!({ "title": "作り物の対", "counterpart": "EXAMPLE-9", "actor": "example-tpm" }),
+    )
+    .await;
+    let pair = |counterpart: &str, title: &str| json!({ "counterpart": counterpart, "title": title, "actor": "example-tpm" });
+    for _ in 0..2 {
+        let (status, _, body) = app
+            .call(
+                Method::PUT,
+                "/issues/LOCAL-1/counterpart",
+                Some(pair("EXAMPLE-2", "  作り物の外の課題  ")),
+            )
+            .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["issue"]["key"], "local-1");
+        assert_eq!(body["issue"]["counterpart"], "EXAMPLE-2");
+        assert_eq!(body["issue"]["title"], "作り物の外の課題");
+        assert_eq!(body["issue"]["updatedBy"], "example-tpm");
+    }
+    let child = app.issue("local-2").await;
+    assert_eq!(child["parent"], "local-1");
+    assert_eq!(child["title"], "作り物の子の課題");
+    assert!(child.get("counterpart").is_none());
+
+    // 長い写しの題は、課題の題に頭の 200 字を入れる。
+    let long = "作".repeat(250);
+    let (status, _, body) = app
+        .call(
+            Method::PUT,
+            "/issues/local-1/counterpart",
+            Some(pair("EXAMPLE-2", &long)),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["issue"]["title"], "作".repeat(200));
+
+    for (key, counterpart, existing) in [
+        ("local-1", "EXAMPLE-3", "local-1"),
+        ("local-2", "EXAMPLE-2", "local-1"),
+        ("local-2", "EXAMPLE-9", "local-3"),
+    ] {
+        let (status, kind, body) = app
+            .call(
+                Method::PUT,
+                &format!("/issues/{key}/counterpart"),
+                Some(pair(counterpart, "作り物")),
+            )
+            .await;
+        assert_eq!(status, StatusCode::CONFLICT, "{key} {counterpart}: {body}");
+        assert_eq!(kind.as_deref(), Some("CounterpartExists"));
+        assert_eq!(body["key"], existing);
+    }
+    let (status, _, _) = app
+        .call(
+            Method::PUT,
+            "/issues/local-99/counterpart",
+            Some(pair("EXAMPLE-4", "作り物")),
+        )
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    for input in [pair("local-3", "作り物"), pair("EXAMPLE-4", "   ")] {
+        let (status, _, _) = app
+            .call(
+                Method::PUT,
+                "/issues/local-2/counterpart",
+                Some(input.clone()),
+            )
+            .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{input}");
+    }
+}
+
+/// 対の読み直し: 写しと対の課題の題・状態・読めない印を書き、移った時は Key を替える。対が無ければ 404。
+#[tokio::test]
+async fn sync_counterpart_writes_copy_and_issue() {
+    let app = App::new().await;
+    app.create_with(json!({ "title": "作り物の対の課題", "counterpart": "example/repo#5", "actor": "example-tpm" }))
+        .await;
+    app.create_with(
+        json!({ "title": "作り物の別の対", "counterpart": "EXAMPLE-8", "actor": "example-tpm" }),
+    )
+    .await;
+
+    let mut input = sync_input("Example/Repo#5", "作り物の外の題");
+    input["category"] = json!("in_progress");
+    let (status, _, body) = app.sync(input).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let issue = &body["issue"];
+    assert_eq!(issue["key"], "local-1");
+    assert_eq!(issue["title"], "作り物の外の題");
+    assert_eq!(issue["status"], "in_progress");
+    assert_eq!(issue["updatedBy"], "example-tpm");
+    assert_eq!(issue["counterpartRef"]["key"], "example/repo#5");
+    assert_eq!(issue["counterpartRef"]["tool"], "github");
+    assert_eq!(issue["counterpartRef"]["title"], "作り物の外の題");
+    assert_eq!(issue["counterpartRef"]["state"], "open");
+    let updated_at = issue["updatedAt"].clone();
+
+    // 種類が無ければ状態は替えない。何も替わらなければ、変えた時刻も替えない（写した時刻は新しくなる）。
+    tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+    let (status, _, body) = app
+        .sync(sync_input("example/repo#5", "作り物の外の題"))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["issue"]["status"], "in_progress");
+    assert_eq!(body["issue"]["updatedAt"], updated_at);
+    assert_ne!(
+        body["issue"]["counterpartRef"]["copiedAt"],
+        issue["counterpartRef"]["copiedAt"]
+    );
+
+    // 読めない印: 付けると時刻が入り、読めない間は初めの時刻のまま。lost が無ければ外す。
+    let mut lost = sync_input("example/repo#5", "作り物の外の題");
+    lost["lost"] = json!(true);
+    let (_, _, body) = app.sync(lost.clone()).await;
+    let lost_at = body["issue"]["counterpartLostAt"].clone();
+    assert!(lost_at.is_string(), "{body}");
+    tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+    let (_, _, body) = app.sync(lost).await;
+    assert_eq!(body["issue"]["counterpartLostAt"], lost_at);
+    let mut back = sync_input("example/repo#5", "作り物の外の題");
+    back["lost"] = json!(false);
+    back["category"] = json!("done");
+    let (_, _, body) = app.sync(back).await;
+    assert!(body["issue"].get("counterpartLostAt").is_none(), "{body}");
+    assert_eq!(body["issue"]["status"], "done");
+    let mut todo = sync_input("example/repo#5", "作り物の外の題");
+    todo["category"] = json!("todo");
+    let (_, _, body) = app.sync(todo).await;
+    assert_eq!(body["issue"]["status"], "todo");
+
+    // 移った: 対の Key と写しの Key を今の Key に替え、前の Key の写しは消す。
+    let mut moved = sync_input("example/repo#5", "作り物の移った題");
+    moved["movedTo"] = json!("EXAMPLE-7");
+    let (status, _, body) = app.sync(moved).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["issue"]["key"], "local-1");
+    assert_eq!(body["issue"]["counterpart"], "EXAMPLE-7");
+    assert_eq!(body["issue"]["counterpartRef"]["key"], "EXAMPLE-7");
+    assert_eq!(body["issue"]["counterpartRef"]["tool"], "jira");
+    assert_eq!(body["issue"]["title"], "作り物の移った題");
+    assert!(
+        app.list_keys("counterpart=example%2Frepo%235")
+            .await
+            .is_empty()
+    );
+    assert_eq!(app.list_keys("counterpart=EXAMPLE-7").await, ["local-1"]);
+    // 前の Key の写しが消えたので、前の Key に結ぶと写しは無い。
+    let (status, _, body) = app
+        .call(
+            Method::PUT,
+            "/issues/local-2/links",
+            Some(
+                json!({ "target": "example/repo#5", "kind": "related", "actor": "example-actor" }),
+            ),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert!(body["issue"]["links"][0].get("ref").is_none(), "{body}");
+
+    // 前の Key・対の無い Key は 404。移った先の対が別に在れば 409。形の違う物は 400。
+    for counterpart in ["example/repo#5", "EXAMPLE-99"] {
+        let (status, kind, _) = app.sync(sync_input(counterpart, "作り物")).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{counterpart}");
+        assert_eq!(kind.as_deref(), Some("NotFound"));
+    }
+    let mut taken = sync_input("EXAMPLE-7", "作り物");
+    taken["movedTo"] = json!("EXAMPLE-8");
+    let (status, kind, body) = app.sync(taken).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{body}");
+    assert_eq!(kind.as_deref(), Some("CounterpartExists"));
+    assert_eq!(body["key"], "local-2");
+    assert_eq!(app.issue("local-1").await["counterpart"], "EXAMPLE-7");
+    let mut http = sync_input("EXAMPLE-7", "作り物");
+    http["url"] = json!("http://example.com/1");
+    let mut category = sync_input("EXAMPLE-7", "作り物");
+    category["category"] = json!("waiting");
+    let mut moved_bad = sync_input("EXAMPLE-7", "作り物");
+    moved_bad["movedTo"] = json!("local-1");
+    for input in [http, category, moved_bad, sync_input("local-1", "作り物")] {
+        let (status, _, _) = app.sync(input.clone()).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{input}");
+    }
+}
+
+/// 対の課題の題と状態は手で替えない（400）。読めない印の付いた対だけ、訳（note）を添えて done にでき、訳は本文の終わりに足す。
+#[tokio::test]
+async fn counterpart_title_and_status_are_not_hand_edited() {
+    let app = App::new().await;
+    app.create_with(json!({ "title": "作り物の対の課題", "body": "本文", "counterpart": "EXAMPLE-1", "actor": "example-tpm" }))
+        .await;
+    app.create("作り物の個人の課題").await;
+    for input in [
+        json!({ "title": "替えた題", "actor": "example-actor" }),
+        json!({ "status": "done", "actor": "example-actor" }),
+        json!({ "status": "in_progress", "body": "替えた本文", "actor": "example-actor" }),
+    ] {
+        assert!(
+            app.patch_refused("local-1", input)
+                .await
+                .contains("正本は Jira・GitHub")
+        );
+    }
+    // 読めない印の無い対・個人の課題に note は送れない。
+    app.patch_refused(
+        "local-1",
+        json!({ "status": "done", "note": "訳", "actor": "example-actor" }),
+    )
+    .await;
+    let (status, _, _) = app
+        .patch(
+            "local-2",
+            json!({ "status": "done", "note": "訳", "actor": "example-actor" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    // 本文・待ち・親は替えられる。
+    let (status, _, body) = app
+        .patch(
+            "local-1",
+            json!({ "body": "替えた本文", "parent": "local-2", "actor": "example-actor" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["issue"]["body"], "替えた本文");
+    assert_eq!(body["issue"]["title"], "作り物の対の課題");
+
+    let mut lost = sync_input("EXAMPLE-1", "作り物の対の課題");
+    lost["lost"] = json!(true);
+    let (status, _, _) = app.sync(lost).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(
+        app.patch_refused(
+            "local-1",
+            json!({ "status": "done", "actor": "example-actor" })
+        )
+        .await
+        .contains("note")
+    );
+    app.patch_refused(
+        "local-1",
+        json!({ "status": "in_progress", "note": "訳", "actor": "example-actor" }),
+    )
+    .await;
+    app.patch_refused(
+        "local-1",
+        json!({ "title": "替えた題", "status": "done", "note": "訳", "actor": "example-actor" }),
+    )
+    .await;
+    app.patch_refused("local-1", json!({ "note": "訳", "actor": "example-actor" }))
+        .await;
+    app.patch_refused(
+        "local-1",
+        json!({ "status": "done", "note": "訳".repeat(501), "actor": "example-actor" }),
+    )
+    .await;
+    let (status, _, body) = app
+        .patch(
+            "local-1",
+            json!({ "status": "done", "note": "作り物の外の課題が消えた", "actor": "example-ceo" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["issue"]["status"], "done");
+    let text = body["issue"]["body"].as_str().expect("本文");
+    assert!(
+        text.starts_with("替えた本文\n\n済みにした訳（example-ceo・"),
+        "{text}"
+    );
+    assert!(text.ends_with("）: 作り物の外の課題が消えた"), "{text}");
+    assert_eq!(body["issue"]["title"], "作り物の対の課題");
+    assert!(body["issue"]["counterpartLostAt"].is_string());
+
+    // 読めないままの読み直しが前の写しの種類（category）を送っても、訳を添えて閉じた状態のまま。
+    let mut again = sync_input("EXAMPLE-1", "作り物の対の課題");
+    again["lost"] = json!(true);
+    again["category"] = json!("in_progress");
+    let (status, _, body) = app.sync(again).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["issue"]["status"], "done");
+}
+
+/// 親: 在るローカルの課題 1 つ。自分・子孫（輪）・無い課題は 400。外せる。親が済んでも子は閉じない。
+/// ローカルの課題どうしの part_of は 400（親を使う）。
+#[tokio::test]
+async fn parents_refuse_loops() {
+    let app = App::new().await;
+    app.create("作り物の親").await;
+    let child = app
+        .create_with(
+            json!({ "title": "作り物の子", "parent": "LOCAL-1", "actor": "example-actor" }),
+        )
+        .await;
+    assert_eq!(child["parent"], "local-1");
+    app.create("作り物の孫").await;
+    let (status, _, body) = app
+        .patch(
+            "local-3",
+            json!({ "parent": "local-2", "actor": "example-actor" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["issue"]["parent"], "local-2");
+
+    for (key, input) in [
+        (
+            "local-1",
+            json!({ "parent": "local-3", "actor": "example-actor" }),
+        ),
+        (
+            "local-1",
+            json!({ "parent": "local-2", "actor": "example-actor" }),
+        ),
+        (
+            "local-1",
+            json!({ "parent": "local-1", "actor": "example-actor" }),
+        ),
+        (
+            "local-1",
+            json!({ "parent": "local-99", "actor": "example-actor" }),
+        ),
+        (
+            "local-3",
+            json!({ "parent": "local-1", "clearParent": true, "actor": "example-actor" }),
+        ),
+        (
+            "local-3",
+            json!({ "parent": "t-abcd", "actor": "example-actor" }),
+        ),
+    ] {
+        let (status, kind, _) = app.patch(key, input.clone()).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{key} {input}");
+        assert_eq!(kind.as_deref(), Some("ValidationException"));
+    }
+    let (status, _, _) = app
+        .call(
+            Method::POST,
+            "/issues",
+            Some(json!({ "title": "作り物", "parent": "local-99", "actor": "example-actor" })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+
+    // 親が済んでも子は閉じない。
+    let (status, _, _) = app
+        .patch(
+            "local-1",
+            json!({ "status": "done", "actor": "example-actor" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(app.issue("local-2").await["status"], "todo");
+
+    let (status, _, body) = app
+        .patch(
+            "local-3",
+            json!({ "clearParent": true, "actor": "example-actor" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert!(body["issue"].get("parent").is_none());
+    // 外した後は、前の子孫も親にできる。
+    let (status, _, _) = app
+        .patch(
+            "local-1",
+            json!({ "parent": "local-3", "actor": "example-actor" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+
+    let link = |target: &str, kind: &str| json!({ "target": target, "kind": kind, "actor": "example-actor" });
+    let (status, kind, body) = app
+        .call(
+            Method::PUT,
+            "/issues/local-2/links",
+            Some(link("local-3", "part_of")),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(kind.as_deref(), Some("ValidationException"));
+    assert!(
+        body["message"]
+            .as_str()
+            .is_some_and(|m| m.contains("parent")),
+        "{body}"
+    );
+    for (target, kind) in [
+        ("local-3", "related"),
+        ("t-abcd", "part_of"),
+        ("EXAMPLE-1", "part_of"),
+    ] {
+        let (status, _, body) = app
+            .call(
+                Method::PUT,
+                "/issues/local-2/links",
+                Some(link(target, kind)),
+            )
+            .await;
+        assert_eq!(status, StatusCode::OK, "{target} {kind}: {body}");
+    }
+}
+
+/// 一覧の絞り: parent（その子）・counterpart（その Key の対）・hasCounterpart（対か）。ほかの絞りと重ねられる。
+#[tokio::test]
+async fn list_filters_parent_and_counterpart() {
+    let app = App::new().await;
+    app.create_with(
+        json!({ "title": "作り物の対", "counterpart": "EXAMPLE-1", "actor": "example-tpm" }),
+    )
+    .await;
+    app.create_with(
+        json!({ "title": "作り物の子", "parent": "local-1", "actor": "example-actor" }),
+    )
+    .await;
+    app.create_with(json!({ "title": "作り物の済んだ子", "parent": "local-1", "status": "done", "actor": "example-actor" }))
+        .await;
+    app.create_with(json!({ "title": "作り物の GitHub の対", "counterpart": "example/repo#4", "actor": "example-tpm" }))
+        .await;
+    app.create("作り物の個人の課題").await;
+
+    for (query, want) in [
+        ("parent=local-1", &["local-2", "local-3"][..]),
+        ("parent=LOCAL-1&status=done", &["local-3"][..]),
+        ("parent=local-2", &[][..]),
+        ("counterpart=EXAMPLE-1", &["local-1"][..]),
+        ("counterpart=Example%2FRepo%234", &["local-4"][..]),
+        ("counterpart=EXAMPLE-2", &[][..]),
+        ("hasCounterpart=true", &["local-1", "local-4"][..]),
+        (
+            "hasCounterpart=false",
+            &["local-2", "local-3", "local-5"][..],
+        ),
+        (
+            "hasCounterpart=false&parent=local-1",
+            &["local-2", "local-3"][..],
+        ),
+    ] {
+        assert_eq!(app.list_keys(query).await, want, "{query}");
+    }
+    let (_, _, body) = app
+        .call(Method::GET, "/issues?hasCounterpart=true", None)
+        .await;
+    assert_eq!(body["issues"][0]["counterpart"], "EXAMPLE-1");
+    assert_eq!(body["issues"][1]["counterpart"], "example/repo#4");
+    for query in ["parent=t-abcd", "counterpart=local-1", "hasCounterpart=x"] {
+        let (status, _, _) = app
+            .call(Method::GET, &format!("/issues?{query}"), None)
+            .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{query}");
+    }
+}
+
+/// 外へ出す字の当て: 対の題は写しの題と同じ時（長い題は頭の 200 字）だけ当てない。写しの無い対・写しと題の違う対・子の題と、
+/// 対の番号は当てる。
+#[tokio::test]
+async fn check_outbound_skips_counterpart_titles_matching_the_copy() {
+    let app = App::new().await;
+    app.create_with(json!({ "title": "作り物の対の課題の題", "counterpart": "EXAMPLE-1", "actor": "example-tpm" }))
+        .await;
+    app.create_with(
+        json!({ "title": "作り物の子の課題の題", "parent": "local-1", "actor": "example-actor" }),
+    )
+    .await;
+    let long = format!("作り物の長い題{}", "の".repeat(240));
+    app.create_with(json!({ "title": "作り物の長い対の課題", "counterpart": "example/repo#3", "actor": "example-tpm" }))
+        .await;
+    let text = format!("作り物の対の課題の題・作り物の子の課題の題・{long}");
+
+    // 写しがまだ無い対は当たる。
+    assert_eq!(
+        app.outbound_matches(&text).await,
+        json!([{ "key": "local-1", "by": "title" }, { "key": "local-2", "by": "title" }])
+    );
+    let (status, _, _) = app
+        .sync(sync_input("EXAMPLE-1", "作り物の対の課題の題"))
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, _, body) = app.sync(sync_input("example/repo#3", &long)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        body["issue"]["title"].as_str().map(|t| t.chars().count()),
+        Some(200)
+    );
+    // 写しと同じ題の対（長い題も）は当たらず、子の題は当たる。
+    assert_eq!(
+        app.outbound_matches(&text).await,
+        json!([{ "key": "local-2", "by": "title" }])
+    );
+    // 対の番号は今どおり当たる。
+    assert_eq!(
+        app.outbound_matches("see local-1").await,
+        json!([{ "key": "local-1", "by": "number" }])
+    );
+    // 写しの題が対の題と違えば（写しだけを書き替えた）、対の題も当たる。
+    let (status, _, _) = app
+        .call(
+            Method::PUT,
+            "/external-refs",
+            Some(json!({ "key": "EXAMPLE-1", "url": "https://example.com/1", "title": "作り物の別の題", "state": "open" })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        app.outbound_matches(&text).await,
+        json!([{ "key": "local-1", "by": "title" }, { "key": "local-2", "by": "title" }])
+    );
+}
+
+/// 表の決まり（上げた印のそろい・状態の値・待ちのそろい・GitHub の Key の小文字・対と親）を、DB が自分で断る。
 #[tokio::test]
 async fn tables_refuse_broken_rows() {
     let dir = TempDir::new();
@@ -809,6 +1443,13 @@ async fn tables_refuse_broken_rows() {
             .expect("表の名");
     assert_eq!(tables, ["external_refs", "issues", "links", "settings"]);
     let base = "insert into issues (title, status, created_at, created_by, updated_at, updated_by";
+    // 対の重なりを見るための、そろった対（local-1）。
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "{base}, counterpart, counterpart_lost_at) values ('t', 'todo', 'a', 'b', 'a', 'b', 'EXAMPLE-1', 'x')"
+    )))
+    .execute(&pool)
+    .await
+    .expect("そろった対は入る");
     for sql in [
         format!("{base}, raised_at) values ('t', 'todo', 'a', 'b', 'a', 'b', 'x')"),
         format!("{base}, raised_at, raised_by) values ('t', 'todo', 'a', 'b', 'a', 'b', 'x', 'y')"),
@@ -818,6 +1459,12 @@ async fn tables_refuse_broken_rows() {
         format!("{base}, wait_kind) values ('t', 'todo', 'a', 'b', 'a', 'b', 'build')"),
         format!("{base}, wait_kind, wait_minutes) values ('t', 'todo', 'a', 'b', 'a', 'b', 'test', 5)"),
         "insert into external_refs (key, tool, url, title, state, copied_at) values ('Example/Repo#1', 'github', 'u', 't', 's', 'c')".to_owned(),
+        // 0002: GitHub の対の Key は小文字・読めない印は対だけ・在る課題だけが親・自分は親にできない・対は Key 1 つに 1 つ。
+        format!("{base}, counterpart) values ('t', 'todo', 'a', 'b', 'a', 'b', 'Example/Repo#1')"),
+        format!("{base}, counterpart_lost_at) values ('t', 'todo', 'a', 'b', 'a', 'b', 'x')"),
+        format!("{base}, parent) values ('t', 'todo', 'a', 'b', 'a', 'b', 999)"),
+        "insert into issues (number, title, status, created_at, created_by, updated_at, updated_by, parent) values (50, 't', 'todo', 'a', 'b', 'a', 'b', 50)".to_owned(),
+        format!("{base}, counterpart) values ('t', 'todo', 'a', 'b', 'a', 'b', 'EXAMPLE-1')"),
     ] {
         assert!(sqlx::query(sqlx::AssertSqlSafe(sql.clone())).execute(&pool).await.is_err(), "{sql}");
     }
@@ -825,6 +1472,12 @@ async fn tables_refuse_broken_rows() {
         .execute(&pool)
         .await
         .expect("そろった印は入る");
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "{base}, counterpart, parent) values ('t', 'todo', 'a', 'b', 'a', 'b', 'example/repo#1', 1)"
+    )))
+    .execute(&pool)
+    .await
+    .expect("小文字の GitHub の対と、在る親は入る");
     pool.close().await;
 }
 

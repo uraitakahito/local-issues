@@ -38,7 +38,7 @@ impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for Get
     }
 }
 
-/// 課題を 1 つ足す。番号は server が採る（同時に足しても重ならない。消した番号も使い直さない）。
+/// 課題を 1 つ足す。番号は server が採る（同時に足しても重ならない。消した番号も使い直さない）。 - `counterpart` を付けると、その外の課題の対として作る。同じ外の課題の対が在れば 409 `CounterpartExists`（在る番号を返す）。 `title` は 200 字までなので、外の課題の題が長ければ、送る側が頭の 200 字に切って送る（`PairIssue`・`SyncCounterpart` が 写しの題から作る対の題と同じ字になり、`CheckOutbound` が写しの題と同じと見る）。 - `parent` は在るローカルの課題だけ（無ければ 400）。
 pub struct CreateIssue;
 
 impl ::aws_smithy_http_server::operation::OperationShape for CreateIssue {
@@ -114,7 +114,7 @@ impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for Get
     }
 }
 
-/// 課題の一覧（本文は無い）。 - 並び: 上げた印のある課題を、上げた時刻の新しい順に頭へ。その後に残りを作った順（番号の小さい順）。読む側は並べ替えない。 - 絞り: `status`（状態）・`linkedTo`（その相手に結んだ課題。外の課題から、結んだローカルの課題を引く）。 - `nextToken` は、同じ絞りの前の答えの物を渡す（読めなければ 400）。
+/// 課題の一覧（本文は無い）。 - 並び: 上げた印のある課題を、上げた時刻の新しい順に頭へ。その後に残りを作った順（番号の小さい順）。読む側は並べ替えない。 - 絞り: `status`（状態）・`linkedTo`（その相手に結んだ課題。外の課題から、結んだローカルの課題を引く）・ `parent`（その課題の子）・`counterpart`（その外の課題の対）・`hasCounterpart`（対か、対でないか）。いくつも送ると、みなに合う課題。 - `nextToken` は、同じ絞りの前の答えの物を渡す（読めなければ 400）。
 pub struct ListIssues;
 
 impl ::aws_smithy_http_server::operation::OperationShape for ListIssues {
@@ -152,7 +152,9 @@ impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for Lis
     }
 }
 
-/// 課題の題・本文・状態・待ちを変える。送った欄だけを変える（1 つも無ければ 400）。 待ちを外すのは `clearExpectedWait: true`（`expectedWait` と一緒に送ると 400）。
+/// 課題の題・本文・状態・待ち・親を変える。送った欄だけを変える（1 つも無ければ 400）。 待ちを外すのは `clearExpectedWait: true`（`expectedWait` と一緒に送ると 400）。親を外すのは `clearParent: true`（`parent` と一緒に送ると 400）。 - 親: 在るローカルの課題 1 つ。無い課題・自分・自分を祖先に持つ課題（輪）は 400。 - 対の課題（`counterpart` を持つ）の題と状態は替えない（400。正本は Jira・GitHub で、題と状態は roster の読み直しが書く）。 ただし読めない印（`counterpartLostAt`）の付いた対だけは、`note`（訳）を添えて状態を `done` にできる。 `note` は本文の終わりに 1 行足す（`済みにした訳（&lt;書いた人&gt;・&lt;時刻&gt;）: <note>
+/// `）。ほかの時に `note` を送ると 400。
+/// </note>
 pub struct UpdateIssue;
 
 impl ::aws_smithy_http_server::operation::OperationShape for UpdateIssue {
@@ -190,7 +192,7 @@ impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for Upd
     }
 }
 
-/// 課題を相手に結ぶ（同じ相手・同じ種類の結びが在れば、そのまま返す）。相手がローカルの課題なら、在る課題だけ（自分は結べない）。
+/// 課題を相手に結ぶ（同じ相手・同じ種類の結びが在れば、そのまま返す）。相手がローカルの課題なら、在る課題だけ（自分は結べない）。 ローカルの課題どうしの `part_of` は 400（親（`parent`）を使う。前から在る結びはそのまま）。
 pub struct LinkIssue;
 
 impl ::aws_smithy_http_server::operation::OperationShape for LinkIssue {
@@ -342,6 +344,44 @@ impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for Low
     }
 }
 
+/// 在る課題を、外の課題の対にする（個人の課題が先に在った時）。課題の題を写しの題（頭の 200 字）に替える。子はそのまま。 - 名指した課題がもう別の外の課題の対なら 409 `CounterpartExists`（`key` は名指した課題）。同じ外の課題なら、題だけを替える。 - 同じ外の課題の対が別に在れば 409 `CounterpartExists`（`key` はその課題）。 - 写し（URL・状態）はここでは書かない（`SyncCounterpart` か `PutExternalRef` で書く）。
+pub struct PairIssue;
+
+impl ::aws_smithy_http_server::operation::OperationShape for PairIssue {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.localissues#PairIssue",
+            "dev.localissues",
+            "PairIssue",
+        );
+
+    type Input = crate::input::PairIssueInput;
+    type Output = crate::output::PairIssueOutput;
+    type Error = crate::error::PairIssueError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for PairIssue {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
 /// roster が読んだ外の課題の写しを入れる（在れば書き替える）。受けるのは Key・URL・題・状態だけ。 道具は Key の形で決まり、GitHub の Key は小文字に寄せる。URL は `https://` で始まる物だけ。
 pub struct PutExternalRef;
 
@@ -359,6 +399,44 @@ impl ::aws_smithy_http_server::operation::OperationShape for PutExternalRef {
 }
 
 impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for PutExternalRef {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// roster が読んだ対の外の課題を書く。1 つの transaction で、写し（`PutExternalRef` と同じ）と、対の課題の題・状態・読めない印を書く。 - 対の課題（`counterpart` の対）が無ければ 404。 - 題: 対の課題の題を `title`（頭の 200 字）に替える（前後の空白は除く。写しにも同じ字を入れる）。 - 状態: `category` から（`todo`→`todo`・`in_progress`→`in_progress`・`done`→`done`）。`category` が無いか `lost: true` なら替えない （読めない間は、`UpdateIssue` で訳を添えて閉じた状態を保つ）。 - `lost: true` なら読めない印（`counterpartLostAt`）を付ける（付いていれば初めの時刻のまま）。`lost` が無いか false なら外す。 読めない時も `url`・`title`・`state` は要る（前に読んだ写し（`counterpartRef`）をそのまま送る。送った物を書く）。 - `movedTo`（外の課題が移った先）があれば、対の Key と写しの Key を `movedTo` に替える（`url`・`title`・`state` は移った先の物。 前の Key の写しは消す。結びの相手の Key は替えない）。移った先の対が別に在れば 409 `CounterpartExists`。 - 何も替わらなければ、課題の変えた時刻は替えない（写した時刻は新しくする）。
+pub struct SyncCounterpart;
+
+impl ::aws_smithy_http_server::operation::OperationShape for SyncCounterpart {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.localissues#SyncCounterpart",
+            "dev.localissues",
+            "SyncCounterpart",
+        );
+
+    type Input = crate::input::SyncCounterpartInput;
+    type Output = crate::output::SyncCounterpartOutput;
+    type Error = crate::error::SyncCounterpartError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for SyncCounterpart {
     type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
         ::aws_smithy_http_server::instrumentation::MakeIdentity,
         ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<

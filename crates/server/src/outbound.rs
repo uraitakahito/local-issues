@@ -4,6 +4,8 @@
 //! - 当てないのは、的が出してよい owner の repo の時だけ（一覧に無い owner の repo・的の無い送り・gist・一覧が空の時は、いつも当てる）。
 //!   当たる物は、字の中の `local-<数>`（大文字・小文字を問わない）と、
 //!   [`MIN_TITLE`] 字以上の課題の題（大文字・小文字を問わない）。短い題は、ふつうの字に紛れて当たりすぎるので当てない。
+//!   対の課題の題は、写しの題（の頭の [`TITLE_MAX`] 字）と同じ時だけ当てない（もともと社の Jira・GitHub に在る字なので）。
+//!   写しと違う題の対・子の課題の題・番号（対の番号も）は今どおり当てる。
 //! - 受けた字は、記録にも DB にも残さない（問い合わせの記録は method と path だけ。字は本文で受ける）。
 //!   答えも字を返さず、当たった課題の番号だけを返す。
 //! - owner の一覧は、設定の表の `allowed_owners` の行（JSON の字の並び。小文字・名の順）。行がまだ無い時だけ、起こす時に
@@ -21,7 +23,7 @@ use sqlx::SqlitePool;
 
 use crate::db::{Db, now};
 use crate::errors::Failure;
-use crate::issues::time;
+use crate::issues::{TITLE_MAX, time};
 
 /// 当てる題の短さの下（字の数）。
 pub const MIN_TITLE: i64 = 8;
@@ -183,10 +185,15 @@ pub async fn check_outbound(
     let mut matches = Vec::new();
     if checked {
         let numbers: BTreeSet<LocalNumber> = find_local_numbers(&input.text).into_iter().collect();
+        // 対の課題で、題が同じ Key の写しの題（課題の題に入れた頭の字）と同じ物は除く。
         let titles: Vec<(i64, String)> = sqlx::query_as(
-            "select number, title from issues where length(title) >= ?1 order by number",
+            "select i.number, i.title from issues i where length(i.title) >= ?1 \
+             and not (i.counterpart is not null and exists (select 1 from external_refs r \
+                      where r.key = i.counterpart and substr(r.title, 1, ?2) = i.title)) \
+             order by i.number",
         )
         .bind(MIN_TITLE)
+        .bind(TITLE_MAX as i64)
         .fetch_all(db.read())
         .await
         .map_err(|e| Failure::db(OP, e))?;
