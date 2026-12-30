@@ -3,7 +3,7 @@
 ## 道具
 
 - Rust は `rust-toolchain.toml` の版（rustup が入れる）。
-- 本は mdBook（`mdbook build docs`）。
+- 本は mdBook（`ci/docs-build.sh`。`mdbook build docs` に、ERROR・WARN の行の検査を足した物）。
 
 ## 確かめ
 
@@ -18,7 +18,8 @@
 | 出した移行を替えていないか | `ci/check-migrations.sh` | push の前と CI |
 | image に入ってよい物だけが入り、動くか | `ci/check-image.sh`・`ci/smoke-image.sh`（[release を出す](release.md) の「image に入る物」） | CI（job `image`）と release |
 | 基の image の取り直しと予備への替え | `ci/test-pull-base-image.sh`（[release を出す](release.md) の「image に入る物」） | push の前と CI |
-| 本 | `mdbook build docs` | push の前と CI |
+| 本（ERROR・WARN の行が出たら落とす） | `ci/docs-build.sh` | push の前と CI |
+| 本の作りの検査の試験（偽の mdbook と、本物の mdbook で欠けた本の写し） | `ci/test-docs-build.sh --with-mdbook`（CI の job `test` は旗なしで偽の mdbook だけ） | push の前と CI |
 | 弱点と license | `cargo deny check advisories licenses` | CI（PR ごとと週に 1 度） |
 
 push の前に流す物は `.claude/roles/config.jsonc` の `push` の欄に書く。
