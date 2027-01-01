@@ -8,7 +8,7 @@ license.workspace = true
 publish = false
 
 [[bin]]
-# server を起こす binary（image の中の /local-issues-server。Containerfile は AI-119 の段 1 の後の PR で置く）。
+# server を起こす binary（image の中の /local-issues-server）。
 name = "local-issues-server"
 path = "src/main.rs"
 
