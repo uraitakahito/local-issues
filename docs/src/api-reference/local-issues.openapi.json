@@ -3,7 +3,7 @@
   "info": {
     "title": "local-issues",
     "version": "2026-12-26",
-    "description": "CEO と AI だけが使う、手元の課題の置き場のサーバー。\n\n- URL は `http://127.0.0.1:8811/`。\n- 受けるのは、`Host` が 127.0.0.1・localhost の要求だけ。`Origin` の付いた書く要求も断る（どちらも 403）。\n- 本文を読めない時は、どの操作も 400（型は `SerializationException`）。\n- 本文は 4 MiB まで（413）。5 秒で答えられなければ 503。\n- 誤りの答えは、header `X-Amzn-Errortype` に型の名、本文に `{\"message\": …}`。\n- 課題の番号は `local-<数>`。受ける時は大文字・小文字を問わず、返す時はいつも小文字。\n- 書く操作の `actor` は、書いた人の名（roster が送る CEO・メンバーのセッションの名）。local-issues は名を確かめない\n  （CEO だけに許す操作の見分けは roster がする）。\n- local-issues は外（Jira・GitHub）へつながらない。外の課題の写しは roster が読んで送る（`PutExternalRef`・`SyncCounterpart`）。\n- 対の課題: Jira・GitHub の共有の課題 1 つに、ローカルの課題 1 つを対にする（`counterpart`）。正本は Jira・GitHub で、\n  対の課題の題と状態は roster の読み直し（`SyncCounterpart`）が書く（`UpdateIssue` では替えない）。\n- 子の課題: ローカルの課題は、ローカルの課題 1 つを親に持てる（`parent`）。親が済んでも子は閉じない。"
+    "description": "HUMAN と AI だけが使う、手元の課題の置き場のサーバー。\n\n- URL は `http://127.0.0.1:8811/`。\n- 受けるのは、`Host` が 127.0.0.1・localhost の要求だけ。`Origin` の付いた書く要求も断る（どちらも 403）。\n- 本文を読めない時は、どの操作も 400（型は `SerializationException`）。\n- 本文は 4 MiB まで（413）。5 秒で答えられなければ 503。\n- 誤りの答えは、header `X-Amzn-Errortype` に型の名、本文に `{\"message\": …}`。\n- 課題の番号は `local-<数>`。受ける時は大文字・小文字を問わず、返す時はいつも小文字。\n- 書く操作の `actor` は、書いた人の名（roster が送る HUMAN・メンバーのセッションの名）。local-issues は名を確かめない\n  （HUMAN だけに許す操作の見分けは roster がする）。\n- local-issues は外（Jira・GitHub）へつながらない。外の課題の写しは roster が読んで送る（`PutExternalRef`・`SyncCounterpart`）。\n- 対の課題: Jira・GitHub の共有の課題 1 つに、ローカルの課題 1 つを対にする（`counterpart`）。正本は Jira・GitHub で、\n  対の課題の題と状態は roster の読み直し（`SyncCounterpart`）が書く（`UpdateIssue` では替えない）。\n- 子の課題: ローカルの課題は、ローカルの課題 1 つを親に持てる（`parent`）。親が済んでも子は閉じない。"
   },
   "paths": {
     "/check-outbound": {
@@ -1083,7 +1083,7 @@
     },
     "/issues/{key}/raise": {
       "post": {
-        "description": "上げた印を付ける（CEO が、先に始める物として指した。付いていれば、時刻・誰・言葉を新しくする）。\nCEO だけに許すのは roster の見分け（local-issues は誰かを確かめない）。",
+        "description": "上げた印を付ける（HUMAN が、先に始める物として指した。付いていれば、時刻・誰・言葉を新しくする）。\nHUMAN だけに許すのは roster の見分け（local-issues は誰かを確かめない）。",
         "operationId": "RaiseIssue",
         "requestBody": {
           "content": {
@@ -2001,7 +2001,7 @@
       },
       "Raise": {
         "type": "object",
-        "description": "上げた印（CEO が、先に始める物として指した）。",
+        "description": "上げた印（HUMAN が、先に始める物として指した）。",
         "properties": {
           "at": {
             "type": "string",
@@ -2014,7 +2014,7 @@
           },
           "words": {
             "type": "string",
-            "description": "CEO の言葉（そのまま）。"
+            "description": "HUMAN の言葉（そのまま）。"
           },
           "reason": {
             "type": "string",
@@ -2034,13 +2034,13 @@
             "type": "string",
             "maxLength": 2000,
             "minLength": 1,
-            "description": "CEO の言葉・訳。"
+            "description": "HUMAN の言葉・訳。"
           },
           "reason": {
             "type": "string",
             "maxLength": 2000,
             "minLength": 1,
-            "description": "CEO の言葉・訳。"
+            "description": "HUMAN の言葉・訳。"
           },
           "actor": {
             "type": "string",
@@ -2299,7 +2299,7 @@
     },
     {
       "name": "上げた印",
-      "description": "CEO が先に始める物として指した印。"
+      "description": "HUMAN が先に始める物として指した印。"
     },
     {
       "name": "外の課題の写し",

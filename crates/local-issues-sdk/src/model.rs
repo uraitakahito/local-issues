@@ -1034,7 +1034,7 @@ mod test_link_kind {
     }
 }
 
-/// CEO の言葉・訳。
+/// HUMAN の言葉・訳。
 ///
 /// This is a constrained type because its corresponding modeled Smithy shape has one or more
 /// [constraint traits]. Use [`Words::try_from`] to construct values of this type.
@@ -1488,7 +1488,7 @@ mod test_counterpart_category {
     }
 }
 
-/// 上げた印（CEO が、先に始める物として指した）。
+/// 上げた印（HUMAN が、先に始める物として指した）。
 #[derive(
     ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
 )]
@@ -1497,7 +1497,7 @@ pub struct Raise {
     pub at: ::aws_smithy_types::DateTime,
     /// 上げた人。
     pub by: ::std::string::String,
-    /// CEO の言葉（そのまま）。
+    /// HUMAN の言葉（そのまま）。
     pub words: ::std::string::String,
     /// 訳（任意）。
     pub reason: ::std::option::Option<::std::string::String>,
@@ -1512,7 +1512,7 @@ impl Raise {
         use std::ops::Deref;
         self.by.deref()
     }
-    /// CEO の言葉（そのまま）。
+    /// HUMAN の言葉（そのまま）。
     pub fn words(&self) -> &str {
         use std::ops::Deref;
         self.words.deref()
@@ -3195,7 +3195,7 @@ pub mod raise {
             self.by = Some(input);
             self
         }
-        /// CEO の言葉（そのまま）。
+        /// HUMAN の言葉（そのまま）。
         pub fn words(mut self, input: ::std::string::String) -> Self {
             self.words = Some(input);
             self

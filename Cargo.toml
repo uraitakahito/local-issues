@@ -1,4 +1,4 @@
-# CEO と AI だけが使う、手元の課題の置き場のサーバー（local-issues）。
+# HUMAN と AI だけが使う、手元の課題の置き場のサーバー（local-issues）。
 # 番号と Key の読みなどの純粋な計算は crates/core。server は crates/server（binary local-issues-server）。
 # Smithy の定義 model/ から作った server の骨は crates/local-issues-sdk/（ci/gen.sh で作る）。
 [workspace]

@@ -147,7 +147,7 @@ pub async fn set_allowed_owners(
 }
 
 /// 起こす時に、出してよい owner の一覧の行がまだ無ければ、`list`（`,` 区切り。前後の空白と空の名は除く）を入れる。
-/// 行が在れば（空の一覧でも）替えない（起こし直すたびに、CEO が後で替えた一覧を戻さない）。入れた名を返す（替えなければ `None`）。
+/// 行が在れば（空の一覧でも）替えない（起こし直すたびに、HUMAN が後で替えた一覧を戻さない）。入れた名を返す（替えなければ `None`）。
 pub async fn seed_allowed_owners(db: &Db, list: &str) -> Result<Option<Vec<String>>, String> {
     const OP: &str = "seed";
     let names =
