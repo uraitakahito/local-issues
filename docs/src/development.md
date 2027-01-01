@@ -2,7 +2,7 @@
 
 ## 道具
 
-- Rust は `rust-toolchain.toml` の版（rustup が入れる）。
+- Rust は `rust-toolchain.toml` のバージョン（rustup が入れる）。
 - 本は mdBook（`ci/docs-build.sh`。`mdbook build docs` に、ERROR・WARN の行の検査を足した物）。
 
 ## 確かめ
@@ -14,7 +14,7 @@
 | 試験 | `cargo test --locked` | push の前と CI |
 | 骨の試験（定義の例から作った protocol の試験） | `cargo test --locked -p local_issues_sdk` | CI |
 | 定義と生成した物が合うか | `ci/gen.sh --check` | CI |
-| 定義が出した版から壊れていないか | `ci/gen.sh --diff` | CI |
+| 定義が出したバージョンから壊れていないか | `ci/gen.sh --diff` | CI |
 | 出した移行を替えていないか | `ci/check-migrations.sh` | push の前と CI |
 | image に入ってよい物だけが入り、動くか | `ci/check-image.sh`・`ci/smoke-image.sh`（[release を出す](release.md) の「image に入る物」） | CI（job `image`）と release |
 | 基の image の取り直しと予備への替え | `ci/test-pull-base-image.sh`（[release を出す](release.md) の「image に入る物」） | push の前と CI |

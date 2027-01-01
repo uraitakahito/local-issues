@@ -13,4 +13,4 @@
 - 外（Jira・GitHub）へはつながらない。外の課題は roster が読んで、写しを渡す。
 - API は Smithy で定め、roster（`roster task …`）が呼ぶ。画面は別の repo（local-issues-view）が API を読んで描く。
 
-版は [CHANGELOG.md](https://github.com/uraitakahito/local-issues/blob/main/CHANGELOG.md) のとおり出している（動かし方は [動かす](run.md)）。作り方は [開発](development.md)。
+バージョンは [CHANGELOG.md](https://github.com/uraitakahito/local-issues/blob/main/CHANGELOG.md) のとおり出している（動かし方は [動かす](run.md)）。作り方は [開発](development.md)。

@@ -79,7 +79,7 @@ container start local-issues.box
 
 local-issues が止まっている間、roster は外へ出る命令（PR・コメント・push など）をみな止める。local-issues の不具合で落ちた時は、直しの PR も止まるので、まず前のバージョンの image で起こし直す（「バージョンを上げる」の 5）。
 
-host を起こし直した後は、roster の `roster setup` が `local-issues.box` を起こし、`/healthz` を確かめる（repo の `.claude/roles/config.jsonc` の `infra` の `start`・`healthz`）。`roster setup` は、動いている版がこの repo の最も新しい tag より古ければ、注とこのページの「バージョンを上げる」を出す。
+host を起こし直した後は、roster の `roster setup` が `local-issues.box` を起こし、`/healthz` を確かめる（repo の `.claude/roles/config.jsonc` の `infra` の `start`・`healthz`）。`roster setup` は、動いているバージョンがこの repo の最も新しい tag より古ければ、注とこのページの「バージョンを上げる」を出す。
 
 ## 確かめる
 

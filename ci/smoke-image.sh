@@ -7,7 +7,7 @@
 # -v local-issues-data* など）に当てないため）。
 # 手元で流す時は、名と port を SMOKE_NAME・SMOKE_PORT で替えられる（既定は smoke-local-issues と 18880）。
 # 終わりに、前に出したバージョンの image（SMOKE_PREVIOUS。既定は下の digest で留めた v0.2.1）が書いた volume を、
-# この image で開けるか（移行を当てて、前の課題を読めるか）も見る。前のバージョンを替えるのは、移行を足した版を出した後。
+# この image で開けるか（移行を当てて、前の課題を読めるか）も見る。前のバージョンを替えるのは、移行を足したバージョンを出した後。
 set -euo pipefail
 
 usage='使い方: ci/smoke-image.sh <image>'
@@ -88,11 +88,11 @@ previous=${SMOKE_PREVIOUS:-ghcr.io/uraitakahito/local-issues:v0.2.1@sha256:4b478
 docker run -d --name "$name-previous" -p "127.0.0.1:$port:8080" -v "$name-previous-data:/data" "$previous"
 up
 curl -fsS -X POST -H 'Content-Type: application/json' \
-  -d '{"title":"前の版の作り物の課題","actor":"smoke"}' "$url/issues" >/dev/null
+  -d '{"title":"前のバージョンの作り物の課題","actor":"smoke"}' "$url/issues" >/dev/null
 docker stop "$name-previous" >/dev/null
 docker rm "$name-previous" >/dev/null
 docker run -d --name "$name" -p "127.0.0.1:$port:8080" -v "$name-previous-data:/data" "$image"
 up
 curl -fsS "$url/issues/local-1" >"$tmp/previous.json"
-jq -e '.issue.title == "前の版の作り物の課題" and (.issue.parent == null) and (.issue.counterpart == null)' "$tmp/previous.json" >/dev/null
+jq -e '.issue.title == "前のバージョンの作り物の課題" and (.issue.parent == null) and (.issue.counterpart == null)' "$tmp/previous.json" >/dev/null
 echo "image は動く（前のバージョンの volume も開ける）: ${image}"
