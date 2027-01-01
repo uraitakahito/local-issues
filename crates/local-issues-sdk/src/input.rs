@@ -340,9 +340,9 @@ impl UnlinkIssueInput {
 pub struct RaiseIssueInput {
     /// 課題の番号（`local-12`）。受ける時は大文字・小文字を問わない。
     pub key: ::std::string::String,
-    /// CEO の言葉・訳。
+    /// HUMAN の言葉・訳。
     pub words: ::std::string::String,
-    /// CEO の言葉・訳。
+    /// HUMAN の言葉・訳。
     pub reason: ::std::option::Option<::std::string::String>,
     /// 書いた人の名。
     pub actor: ::std::string::String,
@@ -353,12 +353,12 @@ impl RaiseIssueInput {
         use std::ops::Deref;
         self.key.deref()
     }
-    /// CEO の言葉・訳。
+    /// HUMAN の言葉・訳。
     pub fn words(&self) -> &str {
         use std::ops::Deref;
         self.words.deref()
     }
-    /// CEO の言葉・訳。
+    /// HUMAN の言葉・訳。
     pub fn reason(&self) -> ::std::option::Option<&str> {
         self.reason.as_deref()
     }
@@ -2804,7 +2804,7 @@ pub(crate) mod raise_issue_input_internal {
             self.key = Some(input.into());
             self
         }
-        /// CEO の言葉・訳。
+        /// HUMAN の言葉・訳。
         pub(crate) fn set_words(
             mut self,
             input: impl ::std::convert::Into<crate::constrained::MaybeConstrained<crate::model::Words>>,
@@ -2812,7 +2812,7 @@ pub(crate) mod raise_issue_input_internal {
             self.words = Some(input.into());
             self
         }
-        /// CEO の言葉・訳。
+        /// HUMAN の言葉・訳。
         pub(crate) fn set_reason(
             mut self,
             input: Option<
@@ -2939,12 +2939,12 @@ pub mod raise_issue_input {
             self.key = Some(input);
             self
         }
-        /// CEO の言葉・訳。
+        /// HUMAN の言葉・訳。
         pub fn words(mut self, input: ::std::string::String) -> Self {
             self.words = Some(input);
             self
         }
-        /// CEO の言葉・訳。
+        /// HUMAN の言葉・訳。
         pub fn reason(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
             self.reason = input;
             self

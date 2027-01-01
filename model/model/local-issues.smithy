@@ -10,7 +10,7 @@ use smithy.test#httpRequestTests
 use smithy.test#httpResponseTests
 use smithy.framework#ValidationException
 
-/// CEO と AI だけが使う、手元の課題の置き場のサーバー。
+/// HUMAN と AI だけが使う、手元の課題の置き場のサーバー。
 ///
 /// - URL は `http://127.0.0.1:8811/`。
 /// - 受けるのは、`Host` が 127.0.0.1・localhost の要求だけ。`Origin` の付いた書く要求も断る（どちらも 403）。
@@ -18,8 +18,8 @@ use smithy.framework#ValidationException
 /// - 本文は 4 MiB まで（413）。5 秒で答えられなければ 503。
 /// - 誤りの答えは、header `X-Amzn-Errortype` に型の名、本文に `{"message": …}`。
 /// - 課題の番号は `local-<数>`。受ける時は大文字・小文字を問わず、返す時はいつも小文字。
-/// - 書く操作の `actor` は、書いた人の名（roster が送る CEO・メンバーのセッションの名）。local-issues は名を確かめない
-///   （CEO だけに許す操作の見分けは roster がする）。
+/// - 書く操作の `actor` は、書いた人の名（roster が送る HUMAN・メンバーのセッションの名）。local-issues は名を確かめない
+///   （HUMAN だけに許す操作の見分けは roster がする）。
 /// - local-issues は外（Jira・GitHub）へつながらない。外の課題の写しは roster が読んで送る（`PutExternalRef`・`SyncCounterpart`）。
 /// - 対の課題: Jira・GitHub の共有の課題 1 つに、ローカルの課題 1 つを対にする（`counterpart`）。正本は Jira・GitHub で、
 ///   対の課題の題と状態は roster の読み直し（`SyncCounterpart`）が書く（`UpdateIssue` では替えない）。
@@ -91,7 +91,7 @@ string LinkTargetKey
 @length(min: 1, max: 200)
 string ExternalKey
 
-/// CEO の言葉・訳。
+/// HUMAN の言葉・訳。
 @length(min: 1, max: 2000)
 string Words
 
@@ -137,7 +137,7 @@ structure ExpectedWait {
     minutes: Integer
 }
 
-/// 上げた印（CEO が、先に始める物として指した）。
+/// 上げた印（HUMAN が、先に始める物として指した）。
 structure Raise {
     /// 上げた時刻。
     @required
@@ -147,7 +147,7 @@ structure Raise {
     @required
     by: String
 
-    /// CEO の言葉（そのまま）。
+    /// HUMAN の言葉（そのまま）。
     @required
     words: String
 
@@ -650,8 +650,8 @@ operation UnlinkIssue {
     ]
 }
 
-/// 上げた印を付ける（CEO が、先に始める物として指した。付いていれば、時刻・誰・言葉を新しくする）。
-/// CEO だけに許すのは roster の見分け（local-issues は誰かを確かめない）。
+/// 上げた印を付ける（HUMAN が、先に始める物として指した。付いていれば、時刻・誰・言葉を新しくする）。
+/// HUMAN だけに許すのは roster の見分け（local-issues は誰かを確かめない）。
 @idempotent
 @http(method: "POST", uri: "/issues/{key}/raise")
 @tags(["上げた印"])

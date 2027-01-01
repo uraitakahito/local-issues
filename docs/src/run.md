@@ -64,7 +64,7 @@ container run -d --name local-issues.box -p 127.0.0.1:8811:8080 -v local-issues-
   container exec local-issues.box /local-issues-server allowed-owners set example-user other-user   # 一覧を置き換える（残す名をみな書く）
   ```
 
-  答えは `{"before":[…],"owners":[…],"updatedAt":"…","updatedBy":"admin-socket"}`（前の一覧と今の一覧）。roster では CEO が自分の terminal で `roster task allow-owners` を打つ（中でこの命令を打つ。AI の session からは roster の guard が止める）。
+  答えは `{"before":[…],"owners":[…],"updatedAt":"…","updatedBy":"admin-socket"}`（前の一覧と今の一覧）。roster では HUMAN が自分の terminal で `roster task allow-owners` を打つ（中でこの命令を打つ。AI の session からは roster の guard が止める）。
 - 一覧を読むのは host の口の `GET /settings/allowed-owners`（一覧と、最後に変えた時刻 `updatedAt`・道 `updatedBy`。`updatedBy` は `admin-socket` か `LOCAL_ISSUES_ALLOWED_OWNERS` で、書いた人の名ではない）。
 - 0.1.0 の「会社の owner の一覧」（`/settings/company-owners`）は 0.2.0 で無くなった。DB の行は消さないので、0.2.x の DB のまま 0.1.0 へ戻すと前の一覧で動く（0.3.0 の移行を当てた DB は、0.2.x にも 0.1.0 にも戻せない。下の「バージョンを上げる」）。
 
@@ -119,7 +119,7 @@ B=~/local-issues-backups/local-issues-$(date +%Y%m%d-%H%M).db
 sqlite3 "$B" 'select count(*) from issues'    # 開けて、課題の数が合うか
 ```
 
-- 置き場は `~/local-issues-backups/`（無ければ本人だけが入れる 700 で作る）。file は `umask 077` で、作る時から本人だけが読める 600 にする（中身は課題の題・本文・上げた印の CEO の言葉・出してよい owner の一覧）。
+- 置き場は `~/local-issues-backups/`（無ければ本人だけが入れる 700 で作る）。file は `umask 077` で、作る時から本人だけが読める 600 にする（中身は課題の題・本文・上げた印の HUMAN の言葉・出してよい owner の一覧）。
 - 名に日時を入れるのは、取り直した時に前の物を上書きしないため。
 - 控えは、repo・CI・共有の folder に置かない。
 

@@ -13,7 +13,7 @@ local-issues の API は、Smithy の定義（[`model/model/local-issues.smithy`
 | `UpdateIssue` | `PATCH /issues/{key}` | 題・本文・状態・待ち・親を変える（送った欄だけ。対の題と状態は替えない） |
 | `LinkIssue` | `PUT /issues/{key}/links` | 相手に結ぶ（在れば、そのまま） |
 | `UnlinkIssue` | `POST /issues/{key}/unlink` | 結びを外す（無ければ 404） |
-| `RaiseIssue` | `POST /issues/{key}/raise` | 上げた印を付ける（CEO の言葉と訳） |
+| `RaiseIssue` | `POST /issues/{key}/raise` | 上げた印を付ける（HUMAN の言葉と訳） |
 | `LowerIssue` | `POST /issues/{key}/lower` | 上げた印を外す |
 | `PairIssue` | `PUT /issues/{key}/counterpart` | 在る課題を外の課題の対にする（題を写しの題に替える） |
 | `PutExternalRef` | `PUT /external-refs` | 外の課題の写し（Key・URL・題・状態だけ）を入れる |
@@ -40,7 +40,7 @@ local-issues の API は、Smithy の定義（[`model/model/local-issues.smithy`
 - **子の課題**（0.3.0 から）: ローカルの課題は、ローカルの課題 1 つを親に持てる（`parent`）。無い課題・自分・自分を祖先に持つ課題（輪）は 400。外すのは `UpdateIssue` の `clearParent: true`。親が済んでも子は閉じない。ローカルの課題どうしを `part_of` で結ぶのは 400（親を使う。前から在る結びはそのまま）。`part_of` は roster の課題・外の課題への「分けた一部」に使う。
 - **一覧の並び**: 上げた印のある課題を、上げた時刻の新しい順に頭へ。その後に残りを作った順。読む側（roster・画面）は並べ替えない。
 - **待ち**: `expectedWait` は `kind`（`build` か `deploy`）と `minutes`（1〜1440）。外すのは `UpdateIssue` の `clearExpectedWait: true`。
-- **書いた人**: 書く操作の `actor`。local-issues は名を確かめない。上げる・下げる・出してよい owner を書くのを CEO だけに許すのは、roster の見分け。
+- **書いた人**: 書く操作の `actor`。local-issues は名を確かめない。上げる・下げる・出してよい owner を書くのを HUMAN だけに許すのは、roster の見分け。
 - **外へ出す字の当て**: 的が出してよい owner の repo の時だけ当てない。ほか（一覧に無い owner の repo・的の無い送り・gist・一覧が空の時）は、いつも当てる。出してよい owner の一覧は、行がまだ無い時だけ、起こす時の環境変数 `LOCAL_ISSUES_ALLOWED_OWNERS` の名が入る。この口（host の口）では一覧を書けない。書くのは container の中だけの口（[動かす](run.md)の「出してよい owner の一覧」）。当たるのは `local-<数>`（大文字・小文字を問わない。対の番号も）と、8 字以上の課題の題。ただし対の課題の題は、写しの題（の頭の 200 字）と同じ時だけ当てない（もともと社の Jira・GitHub に在る字なので。写しの無い対・写しと題の違う対と、子の課題の題は当てる）。字は本文で受け、記録にも DB にも残さず、答えも当たった番号だけを返す。
 - **誤り**: header `X-Amzn-Errortype` に型の名（`ValidationException`・`NotFound`・`CounterpartExists`・`Forbidden`・`PayloadTooLarge`・`InternalError`・`Unavailable`）、本文に `{"message": …}`（`CounterpartExists` は `key` も）。
 - **書く操作の 503**: 5 秒の時間切れで返す 503 `Unavailable` は、待つのをやめただけで、書き込みは終わりまで走る（transaction の途中では捨てない）。書けたか分からないので、送り直す前に読んで確かめる。`Unavailable` は定義で `@retryable` なので、Smithy の client は自分から送り直すことがある（呼ぶ側は、書く操作の送り直しを切るか、次の形を前に置く）。

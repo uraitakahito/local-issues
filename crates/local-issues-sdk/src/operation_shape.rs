@@ -268,7 +268,7 @@ impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for Unl
     }
 }
 
-/// 上げた印を付ける（CEO が、先に始める物として指した。付いていれば、時刻・誰・言葉を新しくする）。 CEO だけに許すのは roster の見分け（local-issues は誰かを確かめない）。
+/// 上げた印を付ける（HUMAN が、先に始める物として指した。付いていれば、時刻・誰・言葉を新しくする）。 HUMAN だけに許すのは roster の見分け（local-issues は誰かを確かめない）。
 pub struct RaiseIssue;
 
 impl ::aws_smithy_http_server::operation::OperationShape for RaiseIssue {
