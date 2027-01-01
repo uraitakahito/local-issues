@@ -1,7 +1,7 @@
 # local-issues の本（mdBook）。作るのは `mdbook build docs`。CI の docs.yml と push の前の確かめは、`ci/docs-build.sh` で作り、ERROR・WARN の行が出たら落とす。
 [book]
 title = "local-issues"
-description = "HUMAN と AI だけが使う、手元の課題の置き場のサーバー"
+description = "ほかの開発者に共有しない、HUMAN と AI だけの課題の置き場のサーバー"
 language = "ja"
 src = "src"
 
