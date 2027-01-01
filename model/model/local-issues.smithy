@@ -10,7 +10,7 @@ use smithy.test#httpRequestTests
 use smithy.test#httpResponseTests
 use smithy.framework#ValidationException
 
-/// HUMAN と AI だけが使う、手元の課題の置き場のサーバー。
+/// ほかの開発者に共有しない、HUMAN と AI だけの課題の置き場のサーバー。
 ///
 /// - URL は `http://127.0.0.1:8811/`。
 /// - 受けるのは、`Host` が 127.0.0.1・localhost の要求だけ。`Origin` の付いた書く要求も断る（どちらも 403）。
