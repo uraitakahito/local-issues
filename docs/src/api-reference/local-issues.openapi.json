@@ -1083,7 +1083,7 @@
     },
     "/issues/{key}/raise": {
       "post": {
-        "description": "上げた印を付ける（HUMAN が、先に始める物として指した。付いていれば、時刻・誰・言葉を新しくする）。\nCEO だけに許すのは roster の見分け（local-issues は誰かを確かめない）。",
+        "description": "上げた印を付ける（HUMAN が、先に始める物として指した。付いていれば、時刻・誰・言葉を新しくする）。\nHUMAN だけに許すのは roster の見分け（local-issues は誰かを確かめない）。",
         "operationId": "RaiseIssue",
         "requestBody": {
           "content": {
