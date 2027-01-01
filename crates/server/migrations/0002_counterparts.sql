@@ -1,5 +1,5 @@
 -- 0.3.0 の移行（t-ga44）: 対の課題と子の課題。出した移行（0001_init.sql）は替えない（sqlx が当てた移行の checksum を DB に残すため。
--- ci/check-migrations.sh が見る）。この移行を当てた DB は、前のバージョン（0.2.1 まで）では開けない（sqlx が知らない移行を見て落ちる）。
+-- ci/check-migrations.sh が見る）。この移行を当てた DB は、前の版（0.2.1 まで）では開けない（sqlx が知らない移行を見て落ちる）。
 --
 -- - issues に 3 つの欄を足す（今の行はみな null。表は 0001 から strict なので、足した欄も型を守る）:
 --   - counterpart: 対の外の課題の Key（Jira の ABC-12 か GitHub の owner/repo#12。GitHub は小文字に寄せる）。外の課題 1 つに対は 1 つ
